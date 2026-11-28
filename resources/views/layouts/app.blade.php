@@ -29,7 +29,7 @@
             'Workspace' => [
                 ['show' => $can('dashboard.view'), 'route' => 'dashboard', 'active' => request()->routeIs('dashboard', 'dashboard.*'), 'icon' => 'dashboard', 'label' => 'Dashboard'],
                 ['show' => $can('employees.view'), 'route' => 'employees.index', 'active' => request()->routeIs('employees.*'), 'icon' => 'employees', 'label' => 'Employees'],
-                ['show' => $can('clients.view') && $has('customers'), 'route' => 'customers.index', 'active' => request()->routeIs('customers.*'), 'icon' => 'customers', 'label' => 'Customers'],
+                ['show' => $can('clients.view') && $has('customers'), 'route' => 'clients.index', 'active' => request()->routeIs('clients.*'), 'icon' => 'customers', 'label' => 'Clients'],
                 ['show' => $can('departments.view'), 'route' => 'departments.index', 'active' => request()->routeIs('departments.*'), 'icon' => 'departments', 'label' => 'Departments'],
                 ['show' => $can('profile.view'), 'route' => 'profile.show', 'active' => request()->routeIs('profile.*', 'password.*'), 'icon' => 'profile', 'label' => 'My profile'],
             ],
@@ -47,6 +47,7 @@
                 ['show' => $isAdmin && $can('core_settings.view') && $has('system_settings'), 'route' => 'core_settings.index', 'active' => request()->routeIs('core_settings.*'), 'icon' => 'settings', 'label' => 'System settings'],
                 ['show' => $isAdmin && $can('google_api_settings.view') && $has('system_settings'), 'route' => 'google_api_settings.index', 'active' => request()->routeIs('google_api_settings.*'), 'icon' => 'map', 'label' => 'Google API'],
                 ['show' => $isAdmin && $can('vehicle_tracking.settings.view') && $has('system_settings'), 'route' => 'vehicle_tracking.settings', 'active' => request()->routeIs('vehicle_tracking.settings*'), 'icon' => 'tracking', 'label' => 'Tracking API'],
+                ['show' => $can('contact_roles.manage') && $has('contact_roles'), 'route' => 'contact_roles.index', 'active' => request()->routeIs('contact_roles.*'), 'icon' => 'employees', 'label' => 'Contact roles'],
                 ['show' => $can('leave_types.view') && $has('leave_types'), 'route' => 'leave_types.index', 'active' => request()->routeIs('leave_types.*'), 'icon' => 'leave', 'label' => 'Leave settings'],
                 ['show' => $can('platform_updates.manage'), 'route' => 'platform_updates.index', 'active' => request()->routeIs('platform_updates.*'), 'icon' => 'updates', 'label' => 'Updates', 'badge' => $availableUpdate ? '1' : null],
             ],

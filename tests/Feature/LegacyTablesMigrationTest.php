@@ -67,9 +67,10 @@ class LegacyTablesMigrationTest extends TestCase
         foreach (['createTables', 'seedPermissionsAndRoles'] as $method) {
             (new ReflectionMethod($installer, $method))->invoke($installer);
         }
+        // Only the migrations up to v3.2.0; later releases add their own tables.
         $earlier = array_values(array_filter(
             glob(database_path('migrations/*.php')),
-            fn ($file) => ! str_ends_with($file, basename(self::MIGRATION))
+            fn ($file) => strcmp(basename($file), basename(self::MIGRATION)) < 0
         ));
         $this->artisan('migrate', ['--force' => true, '--path' => $earlier, '--realpath' => true]);
         file_put_contents(storage_path('app/isoadmin_installed.lock'), 'test');
@@ -83,7 +84,7 @@ class LegacyTablesMigrationTest extends TestCase
         $before = $this->snapshot();
 
         // The update to v3.2.0 runs the new migration; run it once more too.
-        $this->artisan('migrate', ['--force' => true]);
+        $this->artisan('migrate', ['--force' => true, '--path' => [base_path(self::MIGRATION)], '--realpath' => true]);
         $this->assertSame($before, $this->snapshot());
 
         (require base_path(self::MIGRATION))->up();
@@ -119,7 +120,7 @@ class LegacyTablesMigrationTest extends TestCase
         $this->installIsoSchema();
         $admin = $this->userWithRole('system-administrator');
 
-        foreach (['/', '/attendance', '/leave', '/leave/create', '/calendar', '/customers', '/vehicles', '/vehicle-tracking',
+        foreach (['/', '/attendance', '/leave', '/leave/create', '/calendar', '/clients', '/vehicles', '/vehicle-tracking',
             '/settings/core', '/settings/google-api', '/settings/vehicle-tracking', '/dashboard/quick-actions'] as $page) {
             $this->actingAs($admin)->get($page)->assertOk();
         }

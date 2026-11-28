@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-ISO Admin Command Centre (`isoadmin.co.za`): a Laravel 11 / PHP 8.2+ admin platform for HR and operations. It covers employees, departments, roles and permissions, time attendance, leave and calendar, employee documents and compliance, vehicles, fuel, servicing and Cartrack tracking, and customers/sites. The current version is in `VERSION`. `app/Support/PlatformVersion.php` is stale, so don't trust it.
+ISO Admin Command Centre (`isoadmin.co.za`): a Laravel 11 / PHP 8.2+ admin platform for HR and operations. It covers employees, departments, roles and permissions, time attendance, leave and calendar, employee documents and compliance, vehicles, fuel, servicing and Cartrack tracking, and customers (clients, with sites, plants and contacts). The current version is in `VERSION`. `app/Support/PlatformVersion.php` is stale, so don't trust it.
 
 ## Update workflow (required)
 
@@ -135,6 +135,7 @@ This builds a release zip into `dist/` locally, as the release workflow does.
 - **Routing.** All routes are in `routes/web.php`, with no API routes. The middleware nesting is: `EnsureInstalled` (lock file plus core tables) → `auth` → `ForcePasswordChange` → per-route `CheckPermission::class . ':<permission.slug>'`.
 - **Authorization.** Permissions are custom and database-backed (`roles`, `permissions`, `role_user`, `permission_role`, `permission_user`), not Gates or Policies. `User::hasPermission()` merges role permissions with direct user permissions. The `system-administrator` role bypasses every check. Views gate menu items and actions with `$user->hasPermission('...')`.
 - **Granting access (v3.2.0).** Role `level` ranks roles. Anyone but the System Administrator may only give or take roles ranked below their own highest role, may only give permissions they hold, and may only change people ranked below them, never a System Administrator. Use `User::canManageUser()`, `canManageRole()`, `assignableRoleIds()` and `grantablePermissionIds()` for any new screen that hands out access.
+- **Clients (v3.3.0).** Client > Site > Plant (> Asset in Phase 3). The client table is still `customers` (`Customer`, `CustomerController`), shown as "Clients" at `/clients`. Sites, plants and contacts are `ClientSite`, `ClientPlant` and `ClientContact`, with `ContactRole` deciding the required contact fields. Permissions are `clients.view/create/edit/delete/restore/view_all`. Without `clients.view_all`, people only see clients they created (`Customer::scopeVisibleTo()`, and `Concerns\ScopesClientAccess` in controllers, which answers 404). Salespeople only hold view and create. Client models use `Concerns\RecordsClientChanges`, which logs every add, edit, delete and restore to `client_changes`. Deletes are soft.
 - **Settings.** Runtime configuration is stored in the DB: `SystemSetting::valueFor()` and `PlatformSetting::getValue()/setValue()`. That covers things like workday times and the Google/Cartrack API keys. Attendance mailbox settings come from `.env` (`ATTENDANCE_MAIL_*`, `ATTENDANCE_IMPORT_KEY`).
 - **Services (`app/Services`)** hold the non-trivial logic:
   - `AttendanceCsvImporter` parses CSV into `attendance_raw_records` and rebuilds the per-user `attendance_days` row. On each day, the earliest punch is the start time and the latest punch is the checkout time. It matches employees by `attendance_name`, then by name or Person ID, with leading zeros tolerated.
@@ -147,6 +148,6 @@ This builds a release zip into `dist/` locally, as the release workflow does.
 
 ## Repo state caveats
 
-- The `README_V*.md` and `CHANGELOG.md` files describe features up to v2.8.5, including compliance, policies, the Update Manager and overtime. Some of the code they describe is missing from this repo. `UpdateController` and the routes stop at v2.6.11. `ClientController`, `OvertimeController` and `SettingsController` exist but have no routes. Check what is actually wired up before assuming a documented feature is present.
+- The `README_V*.md` and `CHANGELOG.md` files describe features up to v2.8.5, including compliance, policies, the Update Manager and overtime. Some of the code they describe is missing from this repo (see `docs/AUDIT_PHASE1.md`). `UpdateController` and the routes stop at v2.6.11. `OvertimeController` and `SettingsController` exist but have no routes. The old v2.2 `ClientController` was removed in v3.3.0. Check what is actually wired up before assuming a documented feature is present.
 - `README.md` is the stock Laravel README. The project documentation is in `README_INSTALL.md` and the per-version `README_V*.md` files.
 - `SOURCE_MANIFEST.md` and `FILES_INCLUDED.txt` are old package manifests (v2.6.11 / v2.6.9).

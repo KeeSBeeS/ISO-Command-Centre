@@ -1,5 +1,20 @@
 # Changelog
 
+## v3.3.0
+
+Client hierarchy (Phase 2). See `README_V3_3_0_CLIENT_HIERARCHY.md`.
+
+- "Customers" becomes Clients (`/clients`; old `/customers` links redirect), structured as Client > Site > Plant.
+- Clients hold only the name, where they are and what they do. Existing customers are kept, with their earlier details shown read-only.
+- Sites need a town and province, with an optional address and GPS pin and a map link. A site can have any number of plants.
+- Contacts are site-wide or on one plant. The role is picked first and decides which details are required. There are 12 default roles, editable under Admin → Contact roles.
+- Client summary page: one card per site, site-wide contacts first, then each plant with its contacts and roles.
+- New add-only Salesperson role. Salespeople add clients, sites, plants and contacts, can't edit, delete or restore, and only see their own clients.
+- New permissions `clients.create`, `clients.edit`, `clients.delete`, `clients.restore`, `clients.view_all` and `contact_roles.manage`. Roles that held `clients.manage` get create, edit, delete and view-all.
+- Every add, edit, delete and restore is recorded with who did it and the old and new values. Deleting hides a record and can be undone.
+- Similar existing clients are shown while a new one is typed, to prevent duplicates.
+- Removed the unused v2.2 CRM client controller and views.
+
 ## v3.2.0
 
 Security and install fixes from the Phase 1 audit. See `README_V3_2_0_SECURITY_INSTALL_FIXES.md`.

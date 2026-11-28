@@ -28,9 +28,9 @@ Status key: ✅ done · 🔄 in progress · ⏳ waiting for approval or answers 
   - Only the data in the `customers` table is carried into the new client hierarchy. The `crm_*` tables are ignored.
   - Section level: decided in Phase 2 (recommendation: an optional "Area / section" field on the asset rather than a separate level).
 
-## Phase 1B: Fixes from the audit 🔄
+## Phase 1B: Fixes from the audit ✅
 
-### v3.2.0: Security and install fixes ✅ (built and tested, waiting for merge and release)
+### v3.2.0: Security and install fixes ✅
 
 - ✅ **B1 (critical):** stop privilege escalation. Only people at or above a role's level may grant it. Nobody can grant a permission they don't hold. Only the System Administrator can grant System Administrator, edit that role, or edit or deactivate System Administrator accounts.
 - ✅ **B2:** `CheckPermission` checks that the user is active before the System Administrator bypass.
@@ -42,21 +42,26 @@ Status key: ✅ done · 🔄 in progress · ⏳ waiting for approval or answers 
 
 You decided not to restore the features lost between v1.8 and v2.8.0. Their unreachable leftover code (B5, B6) stays as it is for now. Phase 2 proposes removing the old CRM client code, because the new client module replaces it.
 
-## Phase 2: Client hierarchy ⬜ (planned v3.3.0)
+## Phase 2: Client hierarchy ✅ (v3.3.0, built and tested, waiting for merge and release)
 
 Client > Site > Plant (> Asset > Installed equipment in Phase 3)
 
-- ⬜ Questions and recommendations before starting: contact roles and required fields, Section level, data migration.
-- ⬜ Tables:
-  - `clients`: name, where they are, what they do;
-  - `client_sites`: location, with coordinates for the existing Google Maps distance feature;
-  - `client_plants`;
-  - `client_contacts`, attached to a site or a plant;
-  - `contact_roles`: the role list and which fields are required per role, editable by higher roles.
-- ⬜ Copy the existing `customers` data into the new tables. Keep the `customers` table untouched as a backup. The `crm_*` tables are not used.
-- ⬜ Permissions split into add, edit and delete per level. New **Salesperson** role, add-only. A record's creator is stored, and nobody edits or deletes without the edit or delete permission.
-- ⬜ Client list and client summary page: one card per site, site contacts at the top, plants and their contacts below.
-- ⬜ An audit trail of who added what.
+Decisions (28 Nov 2026):
+- salespeople see only their own clients;
+- the menu is renamed to Clients;
+- the contact role list will be refined later;
+- one set of add, edit and delete permissions covers the whole hierarchy;
+- Section becomes an optional field on assets;
+- the old CRM code is removed.
+
+- ✅ The `customers` table is the client table, with new `location` and `industry` columns. Existing customers are kept, and their earlier details are shown read-only.
+- ✅ New tables `client_sites` (town and province required, with an optional address and GPS pin), `client_plants`, `client_contacts` (site-wide or per plant) and `contact_roles` (12 default roles, with the fields each one requires).
+- ✅ Permissions `clients.create`, `clients.edit`, `clients.delete`, `clients.restore`, `clients.view_all` and `contact_roles.manage`. A Salesperson role that can only add and only sees its own clients.
+- ✅ Client list and summary page: one card per site, site-wide contacts first, then each plant with its contacts.
+- ✅ Change log `client_changes` and restorable deletes.
+- ✅ A warning about similar clients while a new name is typed.
+- ✅ Removed the unused v2.2 CRM client controller and views.
+- ⬜ Refine the contact role list with you.
 
 ## Phase 3: Assets and installed equipment ⬜ (planned v3.4.0)
 
@@ -86,5 +91,6 @@ Source: `Oil-Report` branch `claude/oil-analysis-platform-44inch`. This is a cle
 ## Change log of this roadmap
 
 - 2026-11-28: First version, written after the Phase 1 audit.
+- 2026-11-28: v3.3.0 (Phase 2) built and tested.
 - 2026-11-28: v3.2.0 built and tested.
 - 2026-11-28: Recorded your answers. Dropped the restore release and renumbered the later phases.

@@ -478,6 +478,10 @@ class InstallController extends Controller
             'departments.view',
             'clients.view',
             'clients.manage',
+            'clients.create',
+            'clients.edit',
+            'clients.delete',
+            'clients.view_all',
             'equipment.view',
             'equipment.manage',
             'employee_documents.view',
@@ -529,6 +533,18 @@ class InstallController extends Controller
             'public_holidays.view',
         ])->pluck('id')->all();
         $employee->permissions()->sync($employeePermissionIds);
+
+        // v3.3.0: add-only salespeople who only see their own clients.
+        $salesperson = Role::firstOrCreate(
+            ['slug' => 'salesperson'],
+            ['name' => 'Salesperson', 'description' => 'Adds clients, sites, plants and contacts. Cannot edit or delete, and only sees their own clients.', 'level' => 30, 'is_system' => true]
+        );
+        $salesperson->permissions()->syncWithoutDetaching(Permission::whereIn('slug', [
+            'dashboard.view',
+            'profile.view',
+            'clients.view',
+            'clients.create',
+        ])->pluck('id')->all());
 
         $this->seedDefaultLeaveTypes();
     }
@@ -599,8 +615,15 @@ class InstallController extends Controller
             ['name' => 'Edit Roles', 'slug' => 'roles.edit', 'module' => 'Permissions', 'description' => 'Assign permissions to roles.'],
             ['name' => 'Delete Roles', 'slug' => 'roles.delete', 'module' => 'Permissions', 'description' => 'Delete non-system roles.'],
             ['name' => 'Manage Permissions', 'slug' => 'permissions.manage', 'module' => 'Permissions', 'description' => 'Full permission matrix administration.'],
-            ['name' => 'View Customers', 'slug' => 'clients.view', 'module' => 'Customers', 'description' => 'View the Customers menu and customer records.'],
-            ['name' => 'Manage Customers', 'slug' => 'clients.manage', 'module' => 'Customers', 'description' => 'Create, edit and delete customer records.'],
+            ['name' => 'View Clients', 'slug' => 'clients.view', 'module' => 'Clients', 'description' => 'Open the Clients menu and the clients this person may see.'],
+            ['name' => 'Manage Clients (before v3.3.0)', 'slug' => 'clients.manage', 'module' => 'Clients', 'description' => 'Replaced in v3.3.0 by Add, Edit and Delete Clients. No longer checked.'],
+            // v3.3.0 client hierarchy; also in migration 2026_12_01_000000.
+            ['name' => 'Add Clients', 'slug' => 'clients.create', 'module' => 'Clients', 'description' => 'Add clients, sites, plants and contacts.'],
+            ['name' => 'Edit Clients', 'slug' => 'clients.edit', 'module' => 'Clients', 'description' => 'Edit clients, sites, plants and contacts.'],
+            ['name' => 'Delete Clients', 'slug' => 'clients.delete', 'module' => 'Clients', 'description' => 'Delete clients, sites, plants and contacts. Deleted records can be restored.'],
+            ['name' => 'Restore Deleted Clients', 'slug' => 'clients.restore', 'module' => 'Clients', 'description' => 'See and restore deleted clients, sites, plants and contacts.'],
+            ['name' => 'View All Clients', 'slug' => 'clients.view_all', 'module' => 'Clients', 'description' => 'See every client. Without it, people only see the clients they added.'],
+            ['name' => 'Manage Contact Roles', 'slug' => 'contact_roles.manage', 'module' => 'Clients', 'description' => 'Edit the contact role list and the fields each role requires.'],
             ['name' => 'View Equipment', 'slug' => 'equipment.view', 'module' => 'Equipment', 'description' => 'Future module permission: view equipment.'],
             ['name' => 'Manage Equipment', 'slug' => 'equipment.manage', 'module' => 'Equipment', 'description' => 'Future module permission: create and update equipment.'],
             ['name' => 'View Employee Documents', 'slug' => 'employee_documents.view', 'module' => 'Employee Documents', 'description' => 'View employee profile documents and document reminders.'],

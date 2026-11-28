@@ -1,105 +1,176 @@
 @extends('layouts.app')
-@section('title',$client->name.' | ISO Admin')
-@section('page_title','Client Profile')
-@section('content_class','content-wide')
-@section('content')
-<div class="client-hero card">
-    <div class="client-avatar">🏢</div>
-    <div>
-        <h2>{{ $client->name }}</h2>
-        <p class="muted">{{ ucfirst($client->client_type) }} · {{ $client->industry ?: 'Industry not set' }}</p>
-        <div class="actions"><span class="pill {{ $client->status === 'inactive' ? 'off' : '' }}">{{ $client->status_icon }} {{ ucfirst($client->status) }}</span><span class="pill">📍 {{ $client->display_distance }}</span><span class="pill off">👤 {{ optional($client->accountManager)->name ?? 'No account manager' }}</span></div>
-    </div>
-    <div class="actions right client-actions">@if(auth()->user()->hasPermission('clients.edit'))<a class="btn primary" href="{{ route('clients.edit',$client) }}">✏️ Edit</a>@endif @if(auth()->user()->hasPermission('clients.delete'))<form method="post" action="{{ route('clients.destroy',$client) }}" onsubmit="return confirm('Mark this client inactive?')">@csrf @method('DELETE')<button class="btn danger" type="submit">⛔ Inactive</button></form>@endif</div>
-</div>
-
-<div class="client-layout" style="margin-top:16px">
-    <div class="card">
-        <h2>🪪 Client Details</h2>
-        <div class="detail-grid">
-            <div><span>Code</span><strong>{{ $client->client_code ?: 'Not set' }}</strong></div>
-            <div><span>Nearest Distance</span><strong>{{ $client->display_distance }}</strong></div>
-            <div><span>Phone</span><strong>{{ $client->phone ?: 'Not set' }}</strong></div>
-            <div><span>Email</span><strong>{{ $client->email ?: 'Not set' }}</strong></div>
-            <div><span>Website</span><strong>{{ $client->website ?: 'Not set' }}</strong></div>
-            <div><span>Account Manager</span><strong>{{ optional($client->accountManager)->name ?? 'Not assigned' }}</strong></div>
-            <div style="grid-column:1/-1"><span>Notes</span><strong>{{ $client->notes ?: 'No notes' }}</strong></div>
-        </div>
-    </div>
-
-    <div class="card">
-        <h2>📊 Client Snapshot</h2>
-        <div class="snapshot-grid">
-            <div><span>Sites</span><strong>{{ $client->sites->count() }}</strong></div>
-            <div><span>All Contacts</span><strong>{{ $client->contacts->count() + $client->sites->sum(fn($site) => $site->contacts->count()) }}</strong></div>
-            <div><span>Office Address</span><strong>{{ $officeAddress ?: 'Not set' }}</strong></div>
-            <div><span>Maps</span><strong>{{ $mapsConfigured ? 'Enabled' : 'API key missing' }}</strong></div>
-        </div>
-    </div>
-</div>
-
-<div class="client-section-grid" style="margin-top:16px">
-    <div class="card">
-        <div class="actions" style="justify-content:space-between"><h2>📍 Sites</h2></div>
-        <div class="mini-grid">
-        @forelse($client->sites as $site)
-            <div class="mini-card site-card">
-                <div class="site-head"><h3>🏭 {{ $site->name }}</h3><span class="pill {{ $site->status === 'inactive' ? 'off' : '' }}">{{ ucfirst($site->status) }}</span></div>
-                <p class="muted">📌 {{ $site->location ?: 'No location' }}</p>
-                <div class="actions"><span class="pill">🚗 {{ $site->display_distance }}</span>@if($site->maps_distance_last_checked_at)<span class="pill off">Checked {{ $site->maps_distance_last_checked_at->format('Y-m-d') }}</span>@endif</div>
-                <div class="actions map-actions">
-                    @if($site->location)<a class="btn" target="_blank" rel="noopener" href="{{ $maps->directionsUrl($site->location) }}">🗺️ Open Maps</a>@endif
-                    @if(auth()->user()->hasPermission('clients.sites.manage'))<form method="post" action="{{ route('clients.sites.calculate_distance',[$client,$site]) }}">@csrf<button class="btn primary" type="submit">📏 Calculate Distance</button></form>@endif
-                </div>
-                @if($site->notes)<p class="small">{{ $site->notes }}</p>@endif
-
-                <div class="site-contacts">
-                    <h4>👥 Site Contacts</h4>
-                    @forelse($site->contacts->sortByDesc('is_primary') as $contact)
-                        <div class="contact-chip"><strong>{{ $contact->is_primary ? '⭐' : $contact->role_icon }} {{ $contact->name }}</strong><span>{{ $contact->contact_type ?: $contact->position ?: 'Contact' }}</span><small>{{ $contact->email ?: 'No email' }} · {{ $contact->mobile ?: $contact->phone ?: 'No phone' }}</small>@if(auth()->user()->hasPermission('clients.contacts.manage'))<form method="post" action="{{ route('clients.contacts.destroy',[$client,$contact]) }}" onsubmit="return confirm('Remove this contact?')">@csrf @method('DELETE')<button class="btn danger" type="submit">🗑️</button></form>@endif</div>
-                    @empty
-                        <p class="muted small">No site contacts added.</p>
-                    @endforelse
-                </div>
-
-                @if(auth()->user()->hasPermission('clients.contacts.manage'))
-                <form method="post" action="{{ route('clients.sites.contacts.store',[$client,$site]) }}" class="visual-form compact-form">@csrf
-                    <h4>➕ Add Site Contact</h4>
-                    <div class="form-grid"><div class="form-row"><label>Name</label><input name="name" required></div><div class="form-row"><label>Role</label><select name="contact_type">@foreach($contactTypes as $type)<option value="{{ $type }}">{{ $type }}</option>@endforeach</select></div><div class="form-row"><label>Position</label><input name="position"></div><div class="form-row"><label>Email</label><input type="email" name="email"></div><div class="form-row"><label>Phone</label><input name="phone"></div><div class="form-row"><label>Mobile</label><input name="mobile"></div><div class="form-row"><label>Status</label><select name="status"><option value="active">Active</option><option value="inactive">Inactive</option></select></div><label class="check"><input type="checkbox" name="is_primary" value="1"><span>⭐ Primary site contact</span></label><div class="form-row" style="grid-column:1/-1"><label>Notes</label><textarea name="notes"></textarea></div></div><button class="btn primary" type="submit">💾 Add Site Contact</button>
-                </form>
-                @endif
-
-                @if(auth()->user()->hasPermission('clients.sites.manage'))<form method="post" action="{{ route('clients.sites.destroy',[$client,$site]) }}" onsubmit="return confirm('Remove this site?')">@csrf @method('DELETE')<button class="btn danger" type="submit">🗑️ Remove Site</button></form>@endif
-            </div>
-        @empty
-            <p class="muted">No sites added.</p>
-        @endforelse
-        </div>
-        @if(auth()->user()->hasPermission('clients.sites.manage'))
-        <form method="post" action="{{ route('clients.sites.store',$client) }}" class="visual-form" style="margin-top:14px">@csrf
-            <h3>➕ Add Site</h3><div class="form-grid"><div class="form-row"><label>Name</label><input name="name" required></div><div class="form-row"><label>Site Code</label><input name="site_code"></div><div class="form-row"><label>Status</label><select name="status"><option value="active">Active</option><option value="inactive">Inactive</option></select></div><div class="form-row"><label>Manual Distance from Office (km)</label><input type="number" step="0.1" min="0" name="distance_from_office_km"></div><div class="form-row" style="grid-column:1/-1"><label>📍 Site Location</label><textarea name="location" required placeholder="Street address, site name, town, province"></textarea></div><div class="form-row" style="grid-column:1/-1"><label>Notes</label><textarea name="notes"></textarea></div></div><button class="btn primary" type="submit">💾 Add Site</button>
-        </form>
-        @endif
-    </div>
-
-    <div class="card">
-        <div class="actions" style="justify-content:space-between"><h2>👥 Client Contacts</h2></div>
-        <p class="muted small">Use this section for client-level people such as accounts, procurement, engineering management or head-office contacts. Site-specific people are added under each site.</p>
-        <div class="mini-grid">
-        @forelse($client->contacts->sortByDesc('is_primary') as $contact)
-            <div class="mini-card"><h3>{{ $contact->is_primary ? '⭐' : $contact->role_icon }} {{ $contact->name }}</h3><p class="muted">{{ $contact->contact_type ?: 'Contact' }}{{ $contact->position ? ' · '.$contact->position : '' }}</p><div class="contact-lines"><span>✉️ {{ $contact->email ?: 'No email' }}</span><span>☎️ {{ $contact->phone ?: 'No phone' }}</span><span>📱 {{ $contact->mobile ?: 'No mobile' }}</span></div>@if($contact->notes)<p class="small">{{ $contact->notes }}</p>@endif @if(auth()->user()->hasPermission('clients.contacts.manage'))<form method="post" action="{{ route('clients.contacts.destroy',[$client,$contact]) }}" onsubmit="return confirm('Remove this contact?')">@csrf @method('DELETE')<button class="btn danger" type="submit">🗑️ Remove Contact</button></form>@endif</div>
-        @empty
-            <p class="muted">No client-level contacts added.</p>
-        @endforelse
-        </div>
-        @if(auth()->user()->hasPermission('clients.contacts.manage'))
-        <form method="post" action="{{ route('clients.contacts.store',$client) }}" class="visual-form" style="margin-top:14px">@csrf
-            <h3>➕ Add Client Contact</h3><div class="form-grid"><div class="form-row"><label>Name</label><input name="name" required></div><div class="form-row"><label>Role</label><select name="contact_type">@foreach($contactTypes as $type)<option value="{{ $type }}">{{ $type }}</option>@endforeach</select></div><div class="form-row"><label>Position</label><input name="position"></div><div class="form-row"><label>Email</label><input type="email" name="email"></div><div class="form-row"><label>Phone</label><input name="phone"></div><div class="form-row"><label>Mobile</label><input name="mobile"></div><div class="form-row"><label>Status</label><select name="status"><option value="active">Active</option><option value="inactive">Inactive</option></select></div><label class="check"><input type="checkbox" name="is_primary" value="1"><span>⭐ Primary client contact</span></label><div class="form-row" style="grid-column:1/-1"><label>Notes</label><textarea name="notes"></textarea></div></div><button class="btn primary" type="submit">💾 Add Contact</button>
-        </form>
-        @endif
-    </div>
-</div>
+@section('title', $customer->company_name.' | ISO Admin')
+@section('page_title','Client')
+@push('head')
 <style>
-.client-hero{display:grid;grid-template-columns:auto 1fr auto;gap:16px;align-items:center}.client-avatar{width:68px;height:68px;border-radius:22px;background:linear-gradient(135deg,var(--brand),var(--brand2));display:grid;place-items:center;font-size:30px}.client-hero h2{margin:0 0 4px}.client-layout{display:grid;grid-template-columns:1.4fr .6fr;gap:16px}.client-section-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:16px}.snapshot-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}.snapshot-grid div,.mini-card{border:1px solid var(--line);border-radius:18px;background:var(--panel2);padding:14px}.snapshot-grid span{display:block;color:var(--muted);font-size:12px}.snapshot-grid strong{display:block;margin-top:4px;font-size:22px;word-break:break-word}.mini-grid{display:grid;gap:12px}.mini-card h3{margin:0 0 6px}.site-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.contact-lines{display:grid;gap:5px;color:var(--muted);font-size:13px;margin:10px 0}.visual-form{border:1px solid var(--line);border-radius:18px;background:var(--panel2);padding:14px}.compact-form{margin-top:12px}.site-contacts{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}.site-contacts h4{margin:0 0 10px}.contact-chip{display:grid;grid-template-columns:1fr auto;gap:4px 8px;border:1px solid var(--line);border-radius:14px;padding:10px;margin-bottom:8px;background:var(--panel2)}.contact-chip strong{grid-column:1/2}.contact-chip span,.contact-chip small{grid-column:1/2;color:var(--muted)}.contact-chip form{grid-row:1/4;grid-column:2/3}.contact-chip .btn{padding:8px 10px}.map-actions form{display:inline-flex}@media(min-width:1600px){.client-section-grid{grid-template-columns:1.25fr .75fr}.mini-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.site-card{grid-column:span 1}}@media(max-width:1200px){.client-hero,.client-layout,.client-section-grid{grid-template-columns:1fr}.client-actions{justify-content:flex-start}.snapshot-grid{grid-template-columns:repeat(2,1fr)}}@media(max-width:720px){.snapshot-grid,.detail-grid{grid-template-columns:1fr}.client-actions .btn,.client-actions form,.map-actions .btn,.map-actions form{width:100%}.client-actions form .btn,.map-actions form .btn{width:100%}.contact-chip{grid-template-columns:1fr}.contact-chip form{grid-row:auto;grid-column:auto}.form-grid{grid-template-columns:1fr}}
+    .client-sites { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+    .client-site .card-head p { margin: 4px 0 0; }
+    .client-site h3.site-title { font-size: 18px; }
+    .client-block { border-top: 1px solid var(--line); padding: 14px 20px; }
+    .client-block:first-of-type { border-top: 0; }
+    .client-block-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+    .client-block-head h4 { margin: 0; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+    .client-block.plant { background: var(--bg-soft); }
+    .client-contacts { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+    .client-contact { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px; display: grid; gap: 6px; }
+    .client-contact.left { opacity: .65; }
+    .client-contact-main { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .client-contact-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+    .client-contact-actions { display: flex; gap: 6px; flex: none; }
+    .client-contact-actions form { margin: 0; }
+    .client-icon-btn { width: 40px; height: 40px; min-height: 40px; padding: 0; justify-content: center; }
+    .client-contact.left .client-contact-actions { opacity: 1; }
+    .client-contact-ways { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+    .client-contact-ways a { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; word-break: break-all; }
+    .client-empty { margin: 0; color: var(--muted); font-size: 14px; }
+    @media (max-width: 1080px) { .client-sites { grid-template-columns: minmax(0, 1fr); } }
+    @media (max-width: 560px) { .client-block { padding: 12px 14px; } }
 </style>
+@endpush
+@section('content')
+@php
+    $user = auth()->user();
+    $canCreate = $user->hasPermission('clients.create');
+    $canEdit = $user->hasPermission('clients.edit');
+    $canDelete = $user->hasPermission('clients.delete');
+@endphp
+<div class="page-head">
+    <div>
+        <h2>{{ $customer->company_name }}</h2>
+        <p>
+            {{ $customer->location ?: 'Location not captured' }} · {{ $customer->industry ?: 'Industry not captured' }}
+            @if($customer->status !== 'active')<span class="pill off">Inactive</span>@endif
+        </p>
+        <p class="small">Added by {{ $customer->creator?->name ?? 'unknown' }} on {{ optional($customer->created_at)->format('d M Y') }}</p>
+    </div>
+    <div class="actions">
+        <a class="btn" href="{{ route('clients.index') }}">All clients</a>
+        @if($canEdit)
+            <a class="btn" href="{{ route('clients.history', $customer) }}"><x-icon name="history" size="18" /> History</a>
+            <a class="btn" href="{{ route('clients.edit', $customer) }}"><x-icon name="edit" size="18" /> Edit</a>
+        @endif
+        @if($canCreate)<a class="btn primary" href="{{ route('clients.sites.create', $customer) }}"><x-icon name="plus" size="18" /> Add site</a>@endif
+    </div>
+</div>
+
+@if($customer->notes)<div class="alert info">{!! nl2br(e($customer->notes)) !!}</div>@endif
+
+@if($customer->hasEarlierDetails())
+    <details class="card" style="margin-bottom:16px">
+        <summary><strong>Earlier details</strong> <span class="muted small">captured before sites and contacts existed</span></summary>
+        <div class="kv-grid" style="margin-top:12px">
+            @if($customer->customer_code)<div class="kv"><span>Customer code</span><strong>{{ $customer->customer_code }}</strong></div>@endif
+            @if($customer->contact_person)<div class="kv"><span>Contact person</span><strong>{{ $customer->contact_person }}</strong></div>@endif
+            @if($customer->phone)<div class="kv"><span>Phone</span><strong>{{ $customer->phone }}</strong></div>@endif
+            @if($customer->email)<div class="kv"><span>Email</span><strong>{{ $customer->email }}</strong></div>@endif
+            @if($customer->address)<div class="kv"><span>Address</span><strong>{!! nl2br(e($customer->address)) !!}</strong></div>@endif
+        </div>
+    </details>
+@endif
+
+@if($sites->isEmpty())
+    <div class="card">
+        <h3>No sites yet</h3>
+        <p class="muted">Sites are the client's physical locations, such as a mine or a factory. Add the first one to start adding plants and contacts.</p>
+        @if($canCreate)<a class="btn primary" href="{{ route('clients.sites.create', $customer) }}"><x-icon name="plus" size="18" /> Add site</a>@endif
+    </div>
+@else
+    <div class="client-sites">
+        @foreach($sites as $site)
+            <section class="card flush client-site" id="site-{{ $site->id }}" aria-labelledby="site-title-{{ $site->id }}">
+                <div class="card-head">
+                    <div>
+                        <h3 class="site-title" id="site-title-{{ $site->id }}">{{ $site->name }}</h3>
+                        <p class="muted small"><x-icon name="pin" size="16" /> {{ $site->locationLabel() }} · <a href="{{ $site->mapUrl() }}" target="_blank" rel="noopener">Open map</a></p>
+                    </div>
+                    <div class="actions">
+                        @if($canCreate)<a class="btn" href="{{ route('clients.plants.create', [$customer, $site]) }}"><x-icon name="plus" size="16" /> Plant</a>@endif
+                        @if($canEdit)<a class="btn" href="{{ route('clients.sites.edit', [$customer, $site]) }}" aria-label="Edit site {{ $site->name }}"><x-icon name="edit" size="16" /> Edit</a>@endif
+                        @if($canDelete)
+                            <form method="post" action="{{ route('clients.sites.destroy', [$customer, $site]) }}" onsubmit="return confirm('Delete the site {{ addslashes($site->name) }} with its plants and contacts?')">@csrf @method('DELETE')
+                                <button class="btn danger" type="submit" aria-label="Delete site {{ $site->name }}"><x-icon name="trash" size="16" /> Delete</button>
+                            </form>
+                        @endif
+                    </div>
+                </div>
+
+                <div class="client-block">
+                    <div class="client-block-head">
+                        <h4>Site-wide contacts</h4>
+                        @if($canCreate)<a class="btn" href="{{ route('clients.contacts.create', [$customer, $site]) }}"><x-icon name="plus" size="16" /> Contact</a>@endif
+                    </div>
+                    @if($site->siteContacts->isEmpty())
+                        <p class="client-empty">No site-wide contacts yet.</p>
+                    @else
+                        <ul class="client-contacts">
+                            @foreach($site->siteContacts as $contact)
+                                @include('clients._contact')
+                            @endforeach
+                        </ul>
+                    @endif
+                </div>
+
+                @forelse($site->plants as $plant)
+                    <div class="client-block plant" id="plant-{{ $plant->id }}">
+                        <div class="client-block-head">
+                            <h4><x-icon name="factory" size="18" /> {{ $plant->name }}</h4>
+                            <div class="actions">
+                                @if($canCreate)<a class="btn" href="{{ route('clients.contacts.create', [$customer, $site, 'plant' => $plant->id]) }}"><x-icon name="plus" size="16" /> Contact</a>@endif
+                                @if($canEdit)<a class="btn" href="{{ route('clients.plants.edit', [$customer, $plant]) }}" aria-label="Edit plant {{ $plant->name }}"><x-icon name="edit" size="16" /> Edit</a>@endif
+                                @if($canDelete)
+                                    <form method="post" action="{{ route('clients.plants.destroy', [$customer, $plant]) }}" onsubmit="return confirm('Delete the plant {{ addslashes($plant->name) }} with its contacts?')">@csrf @method('DELETE')
+                                        <button class="btn danger" type="submit" aria-label="Delete plant {{ $plant->name }}"><x-icon name="trash" size="16" /> Delete</button>
+                                    </form>
+                                @endif
+                            </div>
+                        </div>
+                        @if($plant->description)<p class="muted small" style="margin:0 0 8px">{{ $plant->description }}</p>@endif
+                        @if($plant->contacts->isEmpty())
+                            <p class="client-empty">No plant contacts yet.</p>
+                        @else
+                            <ul class="client-contacts">
+                                @foreach($plant->contacts as $contact)
+                                    @include('clients._contact')
+                                @endforeach
+                            </ul>
+                        @endif
+                    </div>
+                @empty
+                    <div class="client-block plant"><p class="client-empty">No plants on this site yet.</p></div>
+                @endforelse
+            </section>
+        @endforeach
+    </div>
+@endif
+
+@if($deleted->isNotEmpty())
+    <div class="card flush" style="margin-top:16px">
+        <div class="card-head"><h3>Deleted from this client</h3><span class="muted small">Only people who can restore see this</span></div>
+        <div class="table-wrap" style="border:0;border-radius:0">
+            <table>
+                <thead><tr><th>What</th><th>Name</th><th>Deleted</th><th></th></tr></thead>
+                <tbody>
+                @foreach($deleted as $row)
+                    <tr>
+                        <td>{{ ucfirst($row['type']) }}</td>
+                        <td>{{ $row['label'] }}</td>
+                        <td>{{ optional($row['model']->deleted_at)->format('d M Y H:i') }}</td>
+                        <td><div class="actions right"><form method="post" action="{{ route('clients.restore', ['type' => $row['type'], 'id' => $row['model']->id]) }}">@csrf<button class="btn" type="submit"><x-icon name="restore" size="16" /> Restore</button></form></div></td>
+                    </tr>
+                @endforeach
+                </tbody>
+            </table>
+        </div>
+    </div>
+@endif
+
+@if($canDelete)
+    <div class="card" style="margin-top:16px">
+        <h3>Delete client</h3>
+        <p class="muted small">Hides the client with all its sites, plants and contacts. It can be restored from the deleted clients list.</p>
+        <form method="post" action="{{ route('clients.destroy', $customer) }}" onsubmit="return confirm('Delete {{ addslashes($customer->company_name) }}?')">@csrf @method('DELETE')
+            <button class="btn danger" type="submit"><x-icon name="trash" size="18" /> Delete client</button>
+        </form>
+    </div>
+@endif
 @endsection
