@@ -23,6 +23,10 @@ Status labels used below:
 5. **A fresh install can't set itself up fully.** `/install` creates only part of the schema. The rest comes from the old `/updates/vX-Y-Z` pages, several of which no longer exist.
 6. **The Update Manager, release workflow and v3.1 design system are sound.** They are the newest, tested part of the code. Nothing in this audit needs them changed, apart from the gaps above.
 
+### Test run (28 Nov 2026, SQLite)
+
+`php artisan test`: **43 passed, 2 skipped** (the MySQL backup tests need a MySQL server, which the release workflow provides). `EveryPageTest` opens every routed page as System Administrator without a 500 error. The problems below are in code no route reaches, or in permission logic that the tests don't cover.
+
 ---
 
 ## 2. Features removed or never committed (Git history)
