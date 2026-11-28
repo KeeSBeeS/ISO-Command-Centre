@@ -38,6 +38,11 @@ class ClientAsset extends Model
         return $this->hasMany(InstalledEquipment::class);
     }
 
+    public function samplePoints()
+    {
+        return $this->hasMany(OilSamplePoint::class)->orderBy('name');
+    }
+
     public function photos()
     {
         return $this->hasMany(ClientPhoto::class, 'photoable_id')->where('photoable_type', 'asset')->latest('id');

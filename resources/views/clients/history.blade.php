@@ -18,7 +18,8 @@
                     <td><span class="pill {{ ['deleted' => 'danger', 'edited' => 'warn', 'restored' => 'info'][$change->action] ?? '' }}">{{ ucfirst($change->action) }}</span> {{ $change->subject_type }} <strong>{{ $change->subject_label }}</strong></td>
                     <td class="small" style="word-break:break-word">
                         @foreach($change->changes ?? [] as $field => [$old, $new])
-                            <div><span class="muted">{{ str_replace('_', ' ', $field) }}:</span> {{ $old === null || $old === '' ? '—' : $old }} → {{ $new === null || $new === '' ? '—' : $new }}</div>
+                            @php($show = fn ($v) => $v === null || $v === '' || $v === [] ? '—' : (is_scalar($v) ? (is_bool($v) ? ($v ? 'yes' : 'no') : (string) $v) : json_encode($v, JSON_UNESCAPED_UNICODE)))
+                            <div><span class="muted">{{ str_replace('_', ' ', $field) }}:</span> {{ \Illuminate\Support\Str::limit($show($old), 200) }} → {{ \Illuminate\Support\Str::limit($show($new), 200) }}</div>
                         @endforeach
                     </td>
                 </tr>

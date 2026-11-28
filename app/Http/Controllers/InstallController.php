@@ -488,6 +488,11 @@ class InstallController extends Controller
             'assets.delete',
             'assets.service',
             'asset_settings.manage',
+            'oil.view',
+            'oil.create',
+            'oil.review',
+            'oil.delete',
+            'oil.settings',
             'equipment.view',
             'equipment.manage',
             'employee_documents.view',
@@ -553,6 +558,8 @@ class InstallController extends Controller
             'assets.view',
             'assets.create',
             'assets.service',
+            'oil.view',
+            'oil.create',
         ])->pluck('id')->all());
 
         $this->seedDefaultLeaveTypes();
@@ -640,6 +647,12 @@ class InstallController extends Controller
             ['name' => 'Delete Assets & Equipment', 'slug' => 'assets.delete', 'module' => 'Assets & Equipment', 'description' => 'Delete assets, equipment, service records and photos. Deleted records can be restored.'],
             ['name' => 'Record Equipment Services', 'slug' => 'assets.service', 'module' => 'Assets & Equipment', 'description' => 'Add service records to installed equipment.'],
             ['name' => 'Manage Asset Settings', 'slug' => 'asset_settings.manage', 'module' => 'Assets & Equipment', 'description' => 'Add and remove asset types, equipment types and the extra fields per equipment type.'],
+            // v3.5.0 oil analysis; also in migration 2026_12_15_000000.
+            ['name' => 'View Oil Analysis', 'slug' => 'oil.view', 'module' => 'Oil Analysis', 'description' => 'See sample points, readings, trends and reports for the clients this person may see.'],
+            ['name' => 'Add Oil Readings', 'slug' => 'oil.create', 'module' => 'Oil Analysis', 'description' => 'Add sample points and oil readings, and send readings for review.'],
+            ['name' => 'Review & Approve Oil Reports', 'slug' => 'oil.review', 'module' => 'Oil Analysis', 'description' => 'Correct readings, write the interpretation, approve and reopen reports, and edit sample points.'],
+            ['name' => 'Delete Oil Readings', 'slug' => 'oil.delete', 'module' => 'Oil Analysis', 'description' => 'Delete sample points and readings. Deleted records can be restored.'],
+            ['name' => 'Manage Oil Settings', 'slug' => 'oil.settings', 'module' => 'Oil Analysis', 'description' => 'Edit limits, applications and the report letterhead.'],
             ['name' => 'View Equipment', 'slug' => 'equipment.view', 'module' => 'Equipment', 'description' => 'Future module permission: view equipment.'],
             ['name' => 'Manage Equipment', 'slug' => 'equipment.manage', 'module' => 'Equipment', 'description' => 'Future module permission: create and update equipment.'],
             ['name' => 'View Employee Documents', 'slug' => 'employee_documents.view', 'module' => 'Employee Documents', 'description' => 'View employee profile documents and document reminders.'],

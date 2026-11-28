@@ -10,6 +10,10 @@ use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\EmployeeDocumentController;
 use App\Http\Controllers\EquipmentServiceController;
 use App\Http\Controllers\InstalledEquipmentController;
+use App\Http\Controllers\OilOverviewController;
+use App\Http\Controllers\OilSampleController;
+use App\Http\Controllers\OilSamplePointController;
+use App\Http\Controllers\OilSettingsController;
 use App\Http\Controllers\InstallController;
 use App\Http\Controllers\PlatformUpdateController;
 use App\Http\Controllers\CronJobController;
@@ -447,7 +451,7 @@ Route::middleware([EnsureInstalled::class])->group(function () {
         Route::get('/clients/similar', [CustomerController::class, 'similar'])->middleware($clients('clients.create'))->name('clients.similar');
         Route::post('/clients', [CustomerController::class, 'store'])->middleware($clients('clients.create'))->name('clients.store');
         Route::post('/clients/restore/{type}/{id}', [CustomerController::class, 'restore'])->middleware($clients('clients.restore'))
-            ->whereIn('type', ['client', 'site', 'plant', 'contact', 'asset', 'equipment', 'service', 'photo'])->whereNumber('id')->name('clients.restore');
+            ->whereIn('type', ['client', 'site', 'plant', 'contact', 'asset', 'equipment', 'service', 'photo', 'sample_point', 'oil_sample'])->whereNumber('id')->name('clients.restore');
         Route::get('/clients/{customer}', [CustomerController::class, 'show'])->middleware($clients('clients.view'))->name('clients.show');
         Route::get('/clients/{customer}/edit', [CustomerController::class, 'edit'])->middleware($clients('clients.edit'))->name('clients.edit');
         Route::put('/clients/{customer}', [CustomerController::class, 'update'])->middleware($clients('clients.edit'))->name('clients.update');
@@ -510,6 +514,39 @@ Route::middleware([EnsureInstalled::class])->group(function () {
             Route::post('/equipment-types/{equipmentType}/fields', 'storeField')->name('asset_settings.fields.store');
             Route::put('/equipment-types/{equipmentType}/fields/{field}', 'updateField')->name('asset_settings.fields.update');
             Route::delete('/equipment-types/{equipmentType}/fields/{field}', 'destroyField')->name('asset_settings.fields.destroy');
+        });
+
+        // Oil analysis (v3.5.0). Visibility follows the client (ScopesClientAccess).
+        Route::get('/oil', [OilOverviewController::class, 'index'])->middleware($clients('oil.view'))->name('oil.index');
+        Route::get('/clients/{customer}/plants/{plant}/oil/new', [OilSampleController::class, 'start'])->middleware($clients('oil.create'))->name('oil.start');
+        Route::get('/clients/{customer}/assets/{asset}/sample-points/create', [OilSamplePointController::class, 'create'])->middleware($clients('oil.create'))->name('oil.points.create');
+        Route::post('/clients/{customer}/assets/{asset}/sample-points', [OilSamplePointController::class, 'store'])->middleware($clients('oil.create'))->name('oil.points.store');
+        Route::get('/clients/{customer}/sample-points/{point}', [OilSamplePointController::class, 'show'])->middleware($clients('oil.view'))->name('oil.points.show');
+        Route::get('/clients/{customer}/sample-points/{point}/edit', [OilSamplePointController::class, 'edit'])->middleware($clients('oil.review'))->name('oil.points.edit');
+        Route::put('/clients/{customer}/sample-points/{point}', [OilSamplePointController::class, 'update'])->middleware($clients('oil.review'))->name('oil.points.update');
+        Route::delete('/clients/{customer}/sample-points/{point}', [OilSamplePointController::class, 'destroy'])->middleware($clients('oil.delete'))->name('oil.points.destroy');
+
+        Route::get('/clients/{customer}/sample-points/{point}/readings/create', [OilSampleController::class, 'create'])->middleware($clients('oil.create'))->name('oil.samples.create');
+        Route::post('/clients/{customer}/sample-points/{point}/readings', [OilSampleController::class, 'store'])->middleware($clients('oil.create'))->name('oil.samples.store');
+        Route::get('/clients/{customer}/readings/{sample}', [OilSampleController::class, 'show'])->middleware($clients('oil.view'))->name('oil.samples.show');
+        Route::get('/clients/{customer}/readings/{sample}/edit', [OilSampleController::class, 'edit'])->middleware($clients('oil.create'))->name('oil.samples.edit');
+        Route::put('/clients/{customer}/readings/{sample}', [OilSampleController::class, 'update'])->middleware($clients('oil.create'))->name('oil.samples.update');
+        Route::post('/clients/{customer}/readings/{sample}/submit', [OilSampleController::class, 'submit'])->middleware($clients('oil.create'))->name('oil.samples.submit');
+        Route::post('/clients/{customer}/readings/{sample}/approve', [OilSampleController::class, 'approve'])->middleware($clients('oil.review'))->name('oil.samples.approve');
+        Route::post('/clients/{customer}/readings/{sample}/reopen', [OilSampleController::class, 'reopen'])->middleware($clients('oil.review'))->name('oil.samples.reopen');
+        Route::post('/clients/{customer}/readings/{sample}/regenerate', [OilSampleController::class, 'regenerate'])->middleware($clients('oil.review'))->name('oil.samples.regenerate');
+        Route::get('/clients/{customer}/readings/{sample}/report', [OilSampleController::class, 'report'])->middleware($clients('oil.view'))->name('oil.samples.report');
+        Route::delete('/clients/{customer}/readings/{sample}', [OilSampleController::class, 'destroy'])->middleware($clients('oil.delete'))->name('oil.samples.destroy');
+
+        Route::middleware($clients('oil.settings'))->prefix('settings/oil')->controller(OilSettingsController::class)->group(function () {
+            Route::get('/', 'index')->name('oil.settings.index');
+            Route::post('/limits', 'storeLimit')->name('oil.settings.limits.store');
+            Route::put('/limits/{limit}', 'updateLimit')->name('oil.settings.limits.update');
+            Route::delete('/limits/{limit}', 'destroyLimit')->name('oil.settings.limits.destroy');
+            Route::post('/applications', 'storeApplication')->name('oil.settings.applications.store');
+            Route::put('/applications/{application}', 'updateApplication')->name('oil.settings.applications.update');
+            Route::post('/report', 'saveReport')->name('oil.settings.report');
+            Route::get('/letterhead', 'letterhead')->name('oil.settings.letterhead');
         });
 
         Route::get('/settings/contact-roles', [ContactRoleController::class, 'index'])->middleware($clients('contact_roles.manage'))->name('contact_roles.index');

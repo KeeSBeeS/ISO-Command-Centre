@@ -1,5 +1,18 @@
 # Changelog
 
+## v3.5.0
+
+Oil analysis, part 1: the core (Phase 4). See `README_V3_5_0_OIL_ANALYSIS.md`.
+
+- Sample points (oil compartments) on assets, with application, oil, ISO VG grade, new-oil viscosity and capacity.
+- "Add oil analysis" on plant and asset pages: readings typed in, where an empty value means not tested, never 0.
+- Values rated in code against limits per application (the oil platform's rules and 60 starting limits). Viscosity is judged against the new-oil value. Severity comes with a reason, limitations and possible wear sources.
+- Draft → review → approve, with interpretation and recommendations, a numbered report (`OIL-YYYY-NNNN`) and a letterheaded PDF (mPDF). Reports can be reopened and keep their number.
+- Trends per sample point: every reading, charts with limit lines, and the change since the previous reading.
+- Oil analysis menu (review queue, drafts, problems) and Admin → Oil settings (limits with per-client overrides, applications, letterhead and footer).
+- New permissions `oil.view/create/review/delete/settings`. Management gets all of them; Salesperson gets view and add, on their own clients only.
+- Release builds keep only the DejaVu fonts of mPDF (the zip is 42 MB instead of 82 MB).
+
 ## v3.4.0
 
 Assets and installed equipment (Phase 3). See `README_V3_4_0_ASSETS_EQUIPMENT.md`.
