@@ -24,6 +24,11 @@ class ClientPlant extends Model
         return $this->hasMany(ClientContact::class);
     }
 
+    public function assets()
+    {
+        return $this->hasMany(ClientAsset::class)->orderBy('area')->orderBy('name');
+    }
+
     public function creator()
     {
         return $this->belongsTo(User::class, 'created_by');

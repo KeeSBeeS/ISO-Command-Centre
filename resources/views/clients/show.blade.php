@@ -113,7 +113,9 @@
                 @forelse($site->plants as $plant)
                     <div class="client-block plant" id="plant-{{ $plant->id }}">
                         <div class="client-block-head">
-                            <h4><x-icon name="factory" size="18" /> {{ $plant->name }}</h4>
+                            <h4><x-icon name="factory" size="18" /> <a href="{{ route('clients.plants.show', [$customer, $plant]) }}">{{ $plant->name }}</a>
+                                @isset($plant->assets_count)<span class="pill info" title="Assets on this plant">{{ $plant->assets_count }} {{ \Illuminate\Support\Str::plural('asset', $plant->assets_count) }}</span>@endisset
+                            </h4>
                             <div class="actions">
                                 @if($canCreate)<a class="btn" href="{{ route('clients.contacts.create', [$customer, $site, 'plant' => $plant->id]) }}"><x-icon name="plus" size="16" /> Contact</a>@endif
                                 @if($canEdit)<a class="btn" href="{{ route('clients.plants.edit', [$customer, $plant]) }}" aria-label="Edit plant {{ $plant->name }}"><x-icon name="edit" size="16" /> Edit</a>@endif

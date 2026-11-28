@@ -97,6 +97,19 @@ class EveryPageTest extends TestCase
             ]);
             $ids['contactRole'] = DB::table('contact_roles')->value('id');
         }
+        if (Schema::hasTable('installed_equipment') && isset($ids['plant'])) {
+            $ids['asset'] = DB::table('client_assets')->insertGetId([
+                'client_plant_id' => $ids['plant'], 'asset_type_id' => DB::table('asset_types')->value('id'), 'name' => 'Mill A',
+                'area' => 'Milling', 'status' => 'in_service', 'created_at' => now(), 'updated_at' => now(),
+            ]);
+            $ids['equipmentType'] = DB::table('equipment_types')->where('slug', 'filter')->value('id');
+            $ids['equipment'] = DB::table('installed_equipment')->insertGetId([
+                'client_asset_id' => $ids['asset'], 'equipment_type_id' => $ids['equipmentType'], 'position' => 'Gearbox',
+                'quantity' => 1, 'service_interval_days' => 90, 'last_service_on' => now()->subDays(100)->toDateString(),
+                'next_service_due' => now()->subDays(10)->toDateString(), 'status' => 'active',
+                'details' => json_encode(['micron_rating' => 10, 'check_valve' => true]), 'created_at' => now(), 'updated_at' => now(),
+            ]);
+        }
 
         return array_filter($ids);
     }

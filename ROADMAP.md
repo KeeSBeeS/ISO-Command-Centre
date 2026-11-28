@@ -42,7 +42,7 @@ Status key: ✅ done · 🔄 in progress · ⏳ waiting for approval or answers 
 
 You decided not to restore the features lost between v1.8 and v2.8.0. Their unreachable leftover code (B5, B6) stays as it is for now. Phase 2 proposes removing the old CRM client code, because the new client module replaces it.
 
-## Phase 2: Client hierarchy ✅ (v3.3.0, built and tested, waiting for merge and release)
+## Phase 2: Client hierarchy ✅ (v3.3.0)
 
 Client > Site > Plant (> Asset > Installed equipment in Phase 3)
 
@@ -63,16 +63,28 @@ Decisions (28 Nov 2026):
 - ✅ Removed the unused v2.2 CRM client controller and views.
 - ⬜ Refine the contact role list with you.
 
-## Phase 3: Assets and installed equipment ⬜ (planned v3.4.0)
+## Phase 3: Assets and installed equipment ✅ (v3.4.0, built and tested, waiting for merge and release)
 
-- ⬜ Questions and recommendations: the starting field list, equipment types, photo storage.
-- ⬜ `assets` per plant (about 30 per plant), such as Mill A.
-- ⬜ `installed_equipment` per asset (filters, breathers, bearing lubrication and so on), with serial numbers, last service date and details.
-  - A flexible design: fixed core columns plus admin-defined extra fields per equipment type, so new fields need no code change.
-- ⬜ Multiple photos per equipment item, using the existing encrypted storage and resized for phones.
-- ⬜ Service history per equipment item, which sets "last service date".
+Decisions (28 Nov 2026):
+- assets and equipment get their own permissions in the matrix, for management and for the salesperson whose client it is;
+- salespeople view and add;
+- oil sample points come in Phase 4;
+- service intervals with overdue flags are included;
+- management can add and remove the lists and fields.
+
+- ✅ A plant page, with assets grouped by area and due and overdue counts.
+- ✅ `client_assets`: name or tag, type, area, make, model, serial, criticality, status, notes and photos.
+- ✅ `installed_equipment`: type first, core fields, extra fields per type (`equipment_fields`, values in a JSON `details` column), service interval and next due.
+- ✅ `equipment_services` history with photos. Replace keeps the old item linked.
+- ✅ `client_photos`: shrunk on the phone, resized with a thumbnail on the server, private and permission-checked.
+- ✅ Admin → Asset settings: asset types, equipment types and their fields.
+- ✅ Permissions `assets.view/create/edit/delete/service` and `asset_settings.manage`.
+- ⬜ Refine the field lists with you.
 
 ## Phase 4: Oil analysis module ⬜ (planned v3.5.0)
+
+Decided: oil readings are taken per **sample point** (an oil compartment such as a gearbox or hydraulic unit) under an asset, with its own oil type, grade, capacity and application.
+
 
 Source: `Oil-Report` branch `claude/oil-analysis-platform-44inch`. This is a clean import of the module only, with no data migration.
 
@@ -91,6 +103,7 @@ Source: `Oil-Report` branch `claude/oil-analysis-platform-44inch`. This is a cle
 ## Change log of this roadmap
 
 - 2026-11-28: First version, written after the Phase 1 audit.
+- 2026-11-28: v3.4.0 (Phase 3) built and tested.
 - 2026-11-28: v3.3.0 (Phase 2) built and tested.
 - 2026-11-28: v3.2.0 built and tested.
 - 2026-11-28: Recorded your answers. Dropped the restore release and renumbered the later phases.

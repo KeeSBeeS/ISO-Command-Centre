@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AssetSettingsController;
 use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\AuthController;
@@ -7,11 +8,15 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DepartmentController;
 use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\EmployeeDocumentController;
+use App\Http\Controllers\EquipmentServiceController;
+use App\Http\Controllers\InstalledEquipmentController;
 use App\Http\Controllers\InstallController;
 use App\Http\Controllers\PlatformUpdateController;
 use App\Http\Controllers\CronJobController;
 use App\Http\Controllers\CoreSettingController;
+use App\Http\Controllers\ClientAssetController;
 use App\Http\Controllers\ClientContactController;
+use App\Http\Controllers\ClientPhotoController;
 use App\Http\Controllers\ClientPlantController;
 use App\Http\Controllers\ClientSiteController;
 use App\Http\Controllers\ContactRoleController;
@@ -442,7 +447,7 @@ Route::middleware([EnsureInstalled::class])->group(function () {
         Route::get('/clients/similar', [CustomerController::class, 'similar'])->middleware($clients('clients.create'))->name('clients.similar');
         Route::post('/clients', [CustomerController::class, 'store'])->middleware($clients('clients.create'))->name('clients.store');
         Route::post('/clients/restore/{type}/{id}', [CustomerController::class, 'restore'])->middleware($clients('clients.restore'))
-            ->whereIn('type', ['client', 'site', 'plant', 'contact'])->whereNumber('id')->name('clients.restore');
+            ->whereIn('type', ['client', 'site', 'plant', 'contact', 'asset', 'equipment', 'service', 'photo'])->whereNumber('id')->name('clients.restore');
         Route::get('/clients/{customer}', [CustomerController::class, 'show'])->middleware($clients('clients.view'))->name('clients.show');
         Route::get('/clients/{customer}/edit', [CustomerController::class, 'edit'])->middleware($clients('clients.edit'))->name('clients.edit');
         Route::put('/clients/{customer}', [CustomerController::class, 'update'])->middleware($clients('clients.edit'))->name('clients.update');
@@ -457,6 +462,7 @@ Route::middleware([EnsureInstalled::class])->group(function () {
 
         Route::get('/clients/{customer}/sites/{site}/plants/create', [ClientPlantController::class, 'create'])->middleware($clients('clients.create'))->name('clients.plants.create');
         Route::post('/clients/{customer}/sites/{site}/plants', [ClientPlantController::class, 'store'])->middleware($clients('clients.create'))->name('clients.plants.store');
+        Route::get('/clients/{customer}/plants/{plant}', [ClientPlantController::class, 'show'])->middleware($clients('clients.view'))->name('clients.plants.show');
         Route::get('/clients/{customer}/plants/{plant}/edit', [ClientPlantController::class, 'edit'])->middleware($clients('clients.edit'))->name('clients.plants.edit');
         Route::put('/clients/{customer}/plants/{plant}', [ClientPlantController::class, 'update'])->middleware($clients('clients.edit'))->name('clients.plants.update');
         Route::delete('/clients/{customer}/plants/{plant}', [ClientPlantController::class, 'destroy'])->middleware($clients('clients.delete'))->name('clients.plants.destroy');
@@ -466,6 +472,45 @@ Route::middleware([EnsureInstalled::class])->group(function () {
         Route::get('/clients/{customer}/contacts/{contact}/edit', [ClientContactController::class, 'edit'])->middleware($clients('clients.edit'))->name('clients.contacts.edit');
         Route::put('/clients/{customer}/contacts/{contact}', [ClientContactController::class, 'update'])->middleware($clients('clients.edit'))->name('clients.contacts.update');
         Route::delete('/clients/{customer}/contacts/{contact}', [ClientContactController::class, 'destroy'])->middleware($clients('clients.delete'))->name('clients.contacts.destroy');
+
+        // Assets and installed equipment (v3.4.0). Visibility follows the client (ScopesClientAccess).
+        Route::get('/clients/{customer}/plants/{plant}/assets/create', [ClientAssetController::class, 'create'])->middleware($clients('assets.create'))->name('clients.assets.create');
+        Route::post('/clients/{customer}/plants/{plant}/assets', [ClientAssetController::class, 'store'])->middleware($clients('assets.create'))->name('clients.assets.store');
+        Route::get('/clients/{customer}/assets/{asset}', [ClientAssetController::class, 'show'])->middleware($clients('assets.view'))->name('clients.assets.show');
+        Route::get('/clients/{customer}/assets/{asset}/edit', [ClientAssetController::class, 'edit'])->middleware($clients('assets.edit'))->name('clients.assets.edit');
+        Route::put('/clients/{customer}/assets/{asset}', [ClientAssetController::class, 'update'])->middleware($clients('assets.edit'))->name('clients.assets.update');
+        Route::delete('/clients/{customer}/assets/{asset}', [ClientAssetController::class, 'destroy'])->middleware($clients('assets.delete'))->name('clients.assets.destroy');
+
+        Route::get('/clients/{customer}/assets/{asset}/equipment/create', [InstalledEquipmentController::class, 'create'])->middleware($clients('assets.create'))->name('clients.equipment.create');
+        Route::post('/clients/{customer}/assets/{asset}/equipment', [InstalledEquipmentController::class, 'store'])->middleware($clients('assets.create'))->name('clients.equipment.store');
+        Route::get('/clients/{customer}/equipment/{equipment}', [InstalledEquipmentController::class, 'show'])->middleware($clients('assets.view'))->name('clients.equipment.show');
+        Route::get('/clients/{customer}/equipment/{equipment}/edit', [InstalledEquipmentController::class, 'edit'])->middleware($clients('assets.edit'))->name('clients.equipment.edit');
+        Route::put('/clients/{customer}/equipment/{equipment}', [InstalledEquipmentController::class, 'update'])->middleware($clients('assets.edit'))->name('clients.equipment.update');
+        Route::delete('/clients/{customer}/equipment/{equipment}', [InstalledEquipmentController::class, 'destroy'])->middleware($clients('assets.delete'))->name('clients.equipment.destroy');
+        Route::post('/clients/{customer}/equipment/{equipment}/replace', [InstalledEquipmentController::class, 'replace'])->middleware($clients('assets.edit'))->name('clients.equipment.replace');
+
+        Route::get('/clients/{customer}/equipment/{equipment}/services/create', [EquipmentServiceController::class, 'create'])->middleware($clients('assets.service'))->name('clients.services.create');
+        Route::post('/clients/{customer}/equipment/{equipment}/services', [EquipmentServiceController::class, 'store'])->middleware($clients('assets.service'))->name('clients.services.store');
+        Route::delete('/clients/{customer}/services/{service}', [EquipmentServiceController::class, 'destroy'])->middleware($clients('assets.delete'))->name('clients.services.destroy');
+
+        Route::post('/clients/{customer}/photos', [ClientPhotoController::class, 'store'])->middleware($clients('assets.create'))->name('clients.photos.store');
+        Route::get('/clients/{customer}/photos/{photo}/{size}', [ClientPhotoController::class, 'show'])->middleware($clients('assets.view'))
+            ->whereIn('size', ['thumb', 'full'])->name('clients.photos.show');
+        Route::delete('/clients/{customer}/photos/{photo}', [ClientPhotoController::class, 'destroy'])->middleware($clients('assets.delete'))->name('clients.photos.destroy');
+
+        Route::middleware($clients('asset_settings.manage'))->prefix('settings/assets')->controller(AssetSettingsController::class)->group(function () {
+            Route::get('/', 'index')->name('asset_settings.index');
+            Route::post('/asset-types', 'storeAssetType')->name('asset_settings.asset_types.store');
+            Route::put('/asset-types/{assetType}', 'updateAssetType')->name('asset_settings.asset_types.update');
+            Route::delete('/asset-types/{assetType}', 'destroyAssetType')->name('asset_settings.asset_types.destroy');
+            Route::post('/equipment-types', 'storeEquipmentType')->name('asset_settings.equipment_types.store');
+            Route::get('/equipment-types/{equipmentType}', 'editEquipmentType')->name('asset_settings.equipment_types.edit');
+            Route::put('/equipment-types/{equipmentType}', 'updateEquipmentType')->name('asset_settings.equipment_types.update');
+            Route::delete('/equipment-types/{equipmentType}', 'destroyEquipmentType')->name('asset_settings.equipment_types.destroy');
+            Route::post('/equipment-types/{equipmentType}/fields', 'storeField')->name('asset_settings.fields.store');
+            Route::put('/equipment-types/{equipmentType}/fields/{field}', 'updateField')->name('asset_settings.fields.update');
+            Route::delete('/equipment-types/{equipmentType}/fields/{field}', 'destroyField')->name('asset_settings.fields.destroy');
+        });
 
         Route::get('/settings/contact-roles', [ContactRoleController::class, 'index'])->middleware($clients('contact_roles.manage'))->name('contact_roles.index');
         Route::get('/settings/contact-roles/create', [ContactRoleController::class, 'create'])->middleware($clients('contact_roles.manage'))->name('contact_roles.create');
