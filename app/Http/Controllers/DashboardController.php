@@ -316,9 +316,9 @@ class DashboardController extends Controller
             [
                 'key' => 'customers',
                 'icon' => '🤝',
-                'label' => 'Customers',
-                'description' => 'Open customer records.',
-                'route' => 'customers.index',
+                'label' => 'Clients',
+                'description' => 'Open clients, sites and contacts.',
+                'route' => 'clients.index',
                 'permission' => 'clients.view',
                 'default_order' => 25,
                 'available' => Schema::hasTable('customers'),

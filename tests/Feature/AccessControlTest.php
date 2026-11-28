@@ -26,6 +26,12 @@ class AccessControlTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        // A throwaway storage folder, so the "installed" lock file never
+        // lands in the real storage/ and other tests see a fresh site.
+        $this->app->useStoragePath(sys_get_temp_dir().'/iso-test-'.bin2hex(random_bytes(4)));
+        foreach (['app', 'framework/cache', 'framework/sessions', 'framework/views', 'logs'] as $dir) {
+            mkdir(storage_path($dir), 0755, true);
+        }
         $this->installIsoSchema();
         $this->admin = $this->userWithRole('system-administrator');
         $this->manager = $this->userWithRole('manager');
@@ -33,6 +39,12 @@ class AccessControlTest extends TestCase
         $this->givePermission('manager', 'roles.edit');
         $this->givePermission('manager', 'roles.create');
         $this->givePermission('manager', 'permissions.manage');
+    }
+
+    protected function tearDown(): void
+    {
+        exec('rm -rf '.escapeshellarg(storage_path()));
+        parent::tearDown();
     }
 
     private function givePermission(string $roleSlug, string $permissionSlug): void

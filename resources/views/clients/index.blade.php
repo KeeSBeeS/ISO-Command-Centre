@@ -1,41 +1,69 @@
 @extends('layouts.app')
 @section('title','Clients | ISO Admin')
 @section('page_title','Clients')
-@section('content_class','content-wide')
 @section('content')
-<div class="card crm-hero">
+@php($user = auth()->user())
+<div class="page-head">
     <div>
-        <h2>🏢 Clients</h2>
-        <p class="muted">Manage clients, client-level contacts, operational sites, site contacts and distance from office.</p>
+        <h2>{{ $showDeleted ? 'Deleted clients' : 'Clients' }}</h2>
+        <p>{{ $user->hasPermission('clients.view_all') ? 'Every client, with its sites, plants and contacts.' : 'The clients you added, with their sites, plants and contacts.' }}</p>
     </div>
-    <div class="actions right">@if(auth()->user()->hasPermission('clients.create'))<a class="btn primary" href="{{ route('clients.create') }}">➕ Add Client</a>@endif</div>
+    @if($user->hasPermission('clients.create') && ! $showDeleted)
+        <div class="actions"><a class="btn primary" href="{{ route('clients.create') }}"><x-icon name="plus" size="18" /> Add client</a></div>
+    @endif
 </div>
 
-<div class="card" style="margin-top:16px">
-    <form method="get" class="crm-filter">
-        <div class="form-row"><label>🔎 Search</label><input name="search" value="{{ $search }}" placeholder="Client, industry, code or email"></div>
-        <div class="form-row"><label>✅ Status</label><select name="status"><option value="">All</option>@foreach(['active'=>'Active','prospect'=>'Prospect','inactive'=>'Inactive'] as $value=>$label)<option value="{{ $value }}" @selected($status===$value)>{{ $label }}</option>@endforeach</select></div>
-        <div class="form-row"><label>&nbsp;</label><button class="btn" type="submit">🔎 Filter</button></div>
+<div class="grid cols-4" style="margin-bottom:16px">
+    <div class="card metric"><span>Clients</span><strong>{{ $stats['total'] }}</strong><small>{{ $stats['active'] }} active</small></div>
+    <div class="card metric"><span>Sites</span><strong>{{ $stats['sites'] }}</strong></div>
+    <div class="card metric"><span>Contacts</span><strong>{{ $stats['contacts'] }}</strong></div>
+    <div class="card metric"><span>Your access</span><strong style="font-size:20px">{{ $user->hasPermission('clients.edit') ? 'Add, edit' . ($user->hasPermission('clients.delete') ? ' & delete' : '') : ($user->hasPermission('clients.create') ? 'Add only' : 'View only') }}</strong></div>
+</div>
+
+<div class="card" style="margin-bottom:16px">
+    <form method="get" class="actions">
+        <input type="search" name="search" value="{{ $search }}" placeholder="Search client, location, industry or site" aria-label="Search clients" style="flex:1 1 260px">
+        <select name="status" aria-label="Status" style="flex:0 1 200px">
+            <option value="">Active and inactive</option>
+            <option value="active" @selected($status === 'active')>Active</option>
+            <option value="inactive" @selected($status === 'inactive')>Inactive</option>
+            @if($user->hasPermission('clients.restore'))<option value="deleted" @selected($status === 'deleted')>Deleted</option>@endif
+        </select>
+        <button class="btn" type="submit">Filter</button>
+        @if($search || $status)<a class="btn" href="{{ route('clients.index') }}">Clear</a>@endif
     </form>
 </div>
 
-<div class="crm-grid" style="margin-top:16px">
-@forelse($clients as $client)
-    <a class="card crm-card" href="{{ route('clients.show',$client) }}">
-        <div class="crm-card-head"><div class="crm-icon">{{ $client->status_icon }}</div><div><h3>{{ $client->name }}</h3><p class="muted">{{ ucfirst($client->client_type) }} · {{ $client->industry ?: 'No industry' }}</p></div></div>
-        <div class="crm-metrics">
-            <div><span>Nearest Distance</span><strong>{{ $client->display_distance }}</strong></div>
-            <div><span>Sites</span><strong>{{ $client->sites_count }}</strong></div>
-            <div><span>Contacts</span><strong>{{ $client->contacts_count }}</strong></div>
-        </div>
-        <div class="actions"><span class="pill {{ $client->status === 'inactive' ? 'off' : '' }}">{{ $client->status_icon }} {{ ucfirst($client->status) }}</span><span class="pill off">👤 {{ optional($client->accountManager)->name ?? 'No manager' }}</span></div>
-    </a>
-@empty
-    <div class="card"><p class="muted">No clients found.</p></div>
-@endforelse
+<div class="card flush">
+    <div class="table-wrap" style="border:0;border-radius:0">
+        <table>
+            <thead><tr><th>Client</th><th>Where</th><th>What they do</th>@if($hierarchy)<th>Sites</th>@endif<th>Added by</th><th>Status</th><th></th></tr></thead>
+            <tbody>
+            @forelse($customers as $customer)
+                <tr>
+                    <td><strong>{{ $customer->company_name }}</strong>@if($customer->customer_code)<br><span class="muted small">{{ $customer->customer_code }}</span>@endif</td>
+                    <td>{{ $customer->location ?: '—' }}</td>
+                    <td>{{ $customer->industry ?: '—' }}</td>
+                    @if($hierarchy)<td>{{ $customer->sites_count }}</td>@endif
+                    <td>{{ $customer->creator?->name ?? '—' }}<br><span class="muted small">{{ optional($customer->created_at)->format('d M Y') }}</span></td>
+                    <td>
+                        @if($showDeleted)<span class="pill danger">Deleted {{ optional($customer->deleted_at)->format('d M Y') }}</span>
+                        @else<span class="pill {{ $customer->status === 'active' ? '' : 'off' }}">{{ ucfirst($customer->status) }}</span>@endif
+                    </td>
+                    <td><div class="actions right">
+                        @if($showDeleted)
+                            <form method="post" action="{{ route('clients.restore', ['type' => 'client', 'id' => $customer->id]) }}">@csrf<button class="btn" type="submit"><x-icon name="restore" size="18" /> Restore</button></form>
+                        @else
+                            <a class="btn" href="{{ route('clients.show', $customer) }}">Open</a>
+                        @endif
+                    </div></td>
+                </tr>
+            @empty
+                <tr><td colspan="7" class="muted">{{ $showDeleted ? 'No deleted clients.' : ($search || $status ? 'No clients match.' : 'No clients yet.') }}</td></tr>
+            @endforelse
+            </tbody>
+        </table>
+    </div>
 </div>
-<div class="pagination">{{ $clients->links() }}</div>
-<style>
-.crm-hero{display:grid;grid-template-columns:1fr auto;gap:16px;align-items:center}.crm-filter{display:grid;grid-template-columns:1fr 220px auto;gap:14px;align-items:end}.crm-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.crm-card{display:grid;gap:16px;transition:transform .15s ease,border-color .15s ease}.crm-card:hover{transform:translateY(-2px);border-color:rgba(139,220,101,.35)}.crm-card-head{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center}.crm-icon{width:50px;height:50px;border-radius:17px;background:rgba(139,220,101,.12);display:grid;place-items:center;font-size:25px}.crm-card h3{margin:0 0 4px}.crm-metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.crm-metrics div{border:1px solid var(--line);border-radius:15px;padding:10px;background:var(--panel2)}.crm-metrics span{display:block;color:var(--muted);font-size:12px}.crm-metrics strong{display:block;margin-top:4px}@media(min-width:1500px){.crm-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}@media(max-width:1100px){.crm-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.crm-filter{grid-template-columns:1fr 1fr}}@media(max-width:720px){.crm-hero,.crm-filter,.crm-grid{grid-template-columns:1fr}.crm-hero .actions.right{justify-content:flex-start}.crm-metrics{grid-template-columns:1fr}.crm-filter .btn{width:100%}}
-</style>
+<div class="pagination">{{ $customers->links() }}</div>
 @endsection

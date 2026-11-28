@@ -81,6 +81,23 @@ class EveryPageTest extends TestCase
             ]);
         }
 
+        if (Schema::hasTable('client_sites') && isset($ids['customer'])) {
+            DB::table('customers')->where('id', $ids['customer'])->update(['created_by' => $this->admin->id]);
+            $ids['site'] = DB::table('client_sites')->insertGetId([
+                'customer_id' => $ids['customer'], 'name' => 'Main Site', 'town' => 'Brakpan', 'province' => 'Gauteng',
+                'country' => 'South Africa', 'created_at' => now(), 'updated_at' => now(),
+            ]);
+            $ids['plant'] = DB::table('client_plants')->insertGetId([
+                'client_site_id' => $ids['site'], 'name' => 'Plant 1', 'created_at' => now(), 'updated_at' => now(),
+            ]);
+            $ids['contact'] = DB::table('client_contacts')->insertGetId([
+                'client_site_id' => $ids['site'], 'client_plant_id' => $ids['plant'], 'contact_role_id' => DB::table('contact_roles')->value('id'),
+                'first_name' => 'Thabo', 'surname' => 'Mokoena', 'phone' => '082 000 0000', 'status' => 'active',
+                'created_at' => now(), 'updated_at' => now(),
+            ]);
+            $ids['contactRole'] = DB::table('contact_roles')->value('id');
+        }
+
         return array_filter($ids);
     }
 

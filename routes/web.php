@@ -11,6 +11,10 @@ use App\Http\Controllers\InstallController;
 use App\Http\Controllers\PlatformUpdateController;
 use App\Http\Controllers\CronJobController;
 use App\Http\Controllers\CoreSettingController;
+use App\Http\Controllers\ClientContactController;
+use App\Http\Controllers\ClientPlantController;
+use App\Http\Controllers\ClientSiteController;
+use App\Http\Controllers\ContactRoleController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\GoogleApiSettingController;
 use App\Http\Controllers\LeaveRequestController;
@@ -429,29 +433,50 @@ Route::middleware([EnsureInstalled::class])->group(function () {
             ->name('attendance.show');
 
 
-        Route::get('/customers', [CustomerController::class, 'index'])
-            ->middleware(CheckPermission::class . ':clients.view')
-            ->name('customers.index');
-        Route::get('/customers/create', [CustomerController::class, 'create'])
-            ->middleware(CheckPermission::class . ':clients.manage')
-            ->name('customers.create');
-        Route::post('/customers', [CustomerController::class, 'store'])
-            ->middleware(CheckPermission::class . ':clients.manage')
-            ->name('customers.store');
-        Route::get('/customers/{customer}', [CustomerController::class, 'show'])
-            ->middleware(CheckPermission::class . ':clients.view')
-            ->name('customers.show');
-        Route::get('/customers/{customer}/edit', [CustomerController::class, 'edit'])
-            ->middleware(CheckPermission::class . ':clients.manage')
-            ->name('customers.edit');
-        Route::put('/customers/{customer}', [CustomerController::class, 'update'])
-            ->middleware(CheckPermission::class . ':clients.manage')
-            ->name('customers.update');
-        Route::delete('/customers/{customer}', [CustomerController::class, 'destroy'])
-            ->middleware(CheckPermission::class . ':clients.manage')
-            ->name('customers.destroy');
-        Route::get('/clients', [CustomerController::class, 'index'])
-            ->middleware(CheckPermission::class . ':clients.view');
+        // Clients (v3.3.0): Client > Site > Plant, with contacts on sites and plants.
+        // Salespeople have clients.view and clients.create only (add-only),
+        // and see only the clients they added (Customer::scopeVisibleTo()).
+        $clients = fn (string $permission) => CheckPermission::class . ':' . $permission;
+        Route::get('/clients', [CustomerController::class, 'index'])->middleware($clients('clients.view'))->name('clients.index');
+        Route::get('/clients/create', [CustomerController::class, 'create'])->middleware($clients('clients.create'))->name('clients.create');
+        Route::get('/clients/similar', [CustomerController::class, 'similar'])->middleware($clients('clients.create'))->name('clients.similar');
+        Route::post('/clients', [CustomerController::class, 'store'])->middleware($clients('clients.create'))->name('clients.store');
+        Route::post('/clients/restore/{type}/{id}', [CustomerController::class, 'restore'])->middleware($clients('clients.restore'))
+            ->whereIn('type', ['client', 'site', 'plant', 'contact'])->whereNumber('id')->name('clients.restore');
+        Route::get('/clients/{customer}', [CustomerController::class, 'show'])->middleware($clients('clients.view'))->name('clients.show');
+        Route::get('/clients/{customer}/edit', [CustomerController::class, 'edit'])->middleware($clients('clients.edit'))->name('clients.edit');
+        Route::put('/clients/{customer}', [CustomerController::class, 'update'])->middleware($clients('clients.edit'))->name('clients.update');
+        Route::delete('/clients/{customer}', [CustomerController::class, 'destroy'])->middleware($clients('clients.delete'))->name('clients.destroy');
+        Route::get('/clients/{customer}/history', [CustomerController::class, 'history'])->middleware($clients('clients.edit'))->name('clients.history');
+
+        Route::get('/clients/{customer}/sites/create', [ClientSiteController::class, 'create'])->middleware($clients('clients.create'))->name('clients.sites.create');
+        Route::post('/clients/{customer}/sites', [ClientSiteController::class, 'store'])->middleware($clients('clients.create'))->name('clients.sites.store');
+        Route::get('/clients/{customer}/sites/{site}/edit', [ClientSiteController::class, 'edit'])->middleware($clients('clients.edit'))->name('clients.sites.edit');
+        Route::put('/clients/{customer}/sites/{site}', [ClientSiteController::class, 'update'])->middleware($clients('clients.edit'))->name('clients.sites.update');
+        Route::delete('/clients/{customer}/sites/{site}', [ClientSiteController::class, 'destroy'])->middleware($clients('clients.delete'))->name('clients.sites.destroy');
+
+        Route::get('/clients/{customer}/sites/{site}/plants/create', [ClientPlantController::class, 'create'])->middleware($clients('clients.create'))->name('clients.plants.create');
+        Route::post('/clients/{customer}/sites/{site}/plants', [ClientPlantController::class, 'store'])->middleware($clients('clients.create'))->name('clients.plants.store');
+        Route::get('/clients/{customer}/plants/{plant}/edit', [ClientPlantController::class, 'edit'])->middleware($clients('clients.edit'))->name('clients.plants.edit');
+        Route::put('/clients/{customer}/plants/{plant}', [ClientPlantController::class, 'update'])->middleware($clients('clients.edit'))->name('clients.plants.update');
+        Route::delete('/clients/{customer}/plants/{plant}', [ClientPlantController::class, 'destroy'])->middleware($clients('clients.delete'))->name('clients.plants.destroy');
+
+        Route::get('/clients/{customer}/sites/{site}/contacts/create', [ClientContactController::class, 'create'])->middleware($clients('clients.create'))->name('clients.contacts.create');
+        Route::post('/clients/{customer}/sites/{site}/contacts', [ClientContactController::class, 'store'])->middleware($clients('clients.create'))->name('clients.contacts.store');
+        Route::get('/clients/{customer}/contacts/{contact}/edit', [ClientContactController::class, 'edit'])->middleware($clients('clients.edit'))->name('clients.contacts.edit');
+        Route::put('/clients/{customer}/contacts/{contact}', [ClientContactController::class, 'update'])->middleware($clients('clients.edit'))->name('clients.contacts.update');
+        Route::delete('/clients/{customer}/contacts/{contact}', [ClientContactController::class, 'destroy'])->middleware($clients('clients.delete'))->name('clients.contacts.destroy');
+
+        Route::get('/settings/contact-roles', [ContactRoleController::class, 'index'])->middleware($clients('contact_roles.manage'))->name('contact_roles.index');
+        Route::get('/settings/contact-roles/create', [ContactRoleController::class, 'create'])->middleware($clients('contact_roles.manage'))->name('contact_roles.create');
+        Route::post('/settings/contact-roles', [ContactRoleController::class, 'store'])->middleware($clients('contact_roles.manage'))->name('contact_roles.store');
+        Route::get('/settings/contact-roles/{contactRole}/edit', [ContactRoleController::class, 'edit'])->middleware($clients('contact_roles.manage'))->name('contact_roles.edit');
+        Route::put('/settings/contact-roles/{contactRole}', [ContactRoleController::class, 'update'])->middleware($clients('contact_roles.manage'))->name('contact_roles.update');
+
+        // Links from before v3.3.0 (bookmarks, old e-mails) still work.
+        Route::redirect('/customers', '/clients', 301)->name('customers.index');
+        Route::get('/customers/{customer}', fn (string $customer) => redirect('/clients/'.rawurlencode($customer), 301))
+            ->whereNumber('customer')->name('customers.show');
 
         Route::get('/employees', [EmployeeController::class, 'index'])
             ->middleware(CheckPermission::class . ':employees.view')
