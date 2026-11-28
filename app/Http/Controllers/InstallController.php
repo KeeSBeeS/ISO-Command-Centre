@@ -6,6 +6,7 @@ use App\Models\Department;
 use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
+use App\Support\LegacyUpdateSchema;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -46,6 +47,10 @@ class InstallController extends Controller
         // Every step only creates what is missing, so the install can be re-run.
         $this->createTables();
         $this->seedPermissionsAndRoles();
+        // The tables, columns and settings the old update pages add. Also a
+        // migration (2026_11_28_000000); called here too so it never matters
+        // whether migrate ran before /install.
+        LegacyUpdateSchema::ensure();
         $this->createFirstSystemAdministrator($data);
 
         $this->writeInstallLock();
@@ -499,6 +504,17 @@ class InstallController extends Controller
             'vehicle.service.view',
             'vehicle.service.manage',
             'vehicle.service.reminders.view',
+            'attendance.late.view',
+            'calendar.reminders.view',
+            'calendar.view',
+            'dashboard.quick_actions.manage',
+            'leave.create',
+            'leave.manage',
+            'leave.view',
+            'public_holidays.view',
+            'vehicle_tracking.link',
+            'vehicle_tracking.sync',
+            'vehicle_tracking.view',
         ])->pluck('id')->all();
         $manager->permissions()->sync($managerPermissionIds);
 
@@ -506,6 +522,11 @@ class InstallController extends Controller
             'dashboard.view',
             'dashboard.customize',
             'profile.view',
+            'attendance.view',
+            'calendar.view',
+            'leave.create',
+            'leave.view',
+            'public_holidays.view',
         ])->pluck('id')->all();
         $employee->permissions()->sync($employeePermissionIds);
 
@@ -578,8 +599,8 @@ class InstallController extends Controller
             ['name' => 'Edit Roles', 'slug' => 'roles.edit', 'module' => 'Permissions', 'description' => 'Assign permissions to roles.'],
             ['name' => 'Delete Roles', 'slug' => 'roles.delete', 'module' => 'Permissions', 'description' => 'Delete non-system roles.'],
             ['name' => 'Manage Permissions', 'slug' => 'permissions.manage', 'module' => 'Permissions', 'description' => 'Full permission matrix administration.'],
-            ['name' => 'View Clients', 'slug' => 'clients.view', 'module' => 'Clients', 'description' => 'Future module permission: view clients.'],
-            ['name' => 'Manage Clients', 'slug' => 'clients.manage', 'module' => 'Clients', 'description' => 'Future module permission: create and update clients.'],
+            ['name' => 'View Customers', 'slug' => 'clients.view', 'module' => 'Customers', 'description' => 'View the Customers menu and customer records.'],
+            ['name' => 'Manage Customers', 'slug' => 'clients.manage', 'module' => 'Customers', 'description' => 'Create, edit and delete customer records.'],
             ['name' => 'View Equipment', 'slug' => 'equipment.view', 'module' => 'Equipment', 'description' => 'Future module permission: view equipment.'],
             ['name' => 'Manage Equipment', 'slug' => 'equipment.manage', 'module' => 'Equipment', 'description' => 'Future module permission: create and update equipment.'],
             ['name' => 'View Employee Documents', 'slug' => 'employee_documents.view', 'module' => 'Employee Documents', 'description' => 'View employee profile documents and document reminders.'],
@@ -610,6 +631,25 @@ class InstallController extends Controller
             ['name' => 'Manage Leave Types', 'slug' => 'leave_types.manage', 'module' => 'Leave Settings', 'description' => 'Create and edit leave types and whether they deduct allocated leave.'],
             ['name' => 'Manage Platform Updates', 'slug' => 'platform_updates.manage', 'module' => 'Settings', 'description' => 'Install new versions from GitHub, switch back to older versions and manage the recovery key.'],
             ['name' => 'Manage Settings', 'slug' => 'settings.manage', 'module' => 'Settings', 'description' => 'Manage platform-level settings.'],
+            // Created by the old /updates/vX-Y-Z pages; also in the
+            // 2026_11_28_000000 migration so fresh installs match live sites.
+            ['name' => 'View Late Attendance', 'slug' => 'attendance.late.view', 'module' => 'Attendance', 'description' => 'View late clock-in summaries across employees and employee profiles.'],
+            ['name' => 'View Calendar Reminder Centre', 'slug' => 'calendar.reminders.view', 'module' => 'Calendar', 'description' => 'View the central reminder calendar combining leave, public holidays, attendance, documents, vehicle service and tracking reminders.'],
+            ['name' => 'View Calendar', 'slug' => 'calendar.view', 'module' => 'Calendar', 'description' => 'View the company leave calendar.'],
+            ['name' => 'Manage Core Settings', 'slug' => 'core_settings.manage', 'module' => 'System Settings', 'description' => 'Edit protected platform-level settings. System Administrator only.'],
+            ['name' => 'View Core Settings', 'slug' => 'core_settings.view', 'module' => 'System Settings', 'description' => 'View protected platform-level settings. System Administrator only.'],
+            ['name' => 'Manage Dashboard Quick Actions', 'slug' => 'dashboard.quick_actions.manage', 'module' => 'Dashboard', 'description' => 'Edit the shortcuts shown inside the homepage Quick Actions widget.'],
+            ['name' => 'Manage Google API Settings', 'slug' => 'google_api_settings.manage', 'module' => 'System Settings', 'description' => 'Manage Google Maps API key and map defaults.'],
+            ['name' => 'View Google API Settings', 'slug' => 'google_api_settings.view', 'module' => 'System Settings', 'description' => 'View Google API settings for map integrations.'],
+            ['name' => 'Request Leave', 'slug' => 'leave.create', 'module' => 'Leave', 'description' => 'Submit leave requests. Managers can capture leave on behalf of employees.'],
+            ['name' => 'Manage Leave', 'slug' => 'leave.manage', 'module' => 'Leave', 'description' => 'Approve, decline, cancel and manage leave requests.'],
+            ['name' => 'View Leave', 'slug' => 'leave.view', 'module' => 'Leave', 'description' => 'View leave requests. Employees see own leave; managers/directors see all.'],
+            ['name' => 'View Public Holidays', 'slug' => 'public_holidays.view', 'module' => 'Calendar', 'description' => 'View company public holidays on the calendar and attendance exclusions.'],
+            ['name' => 'Link Vehicle Tracking IDs', 'slug' => 'vehicle_tracking.link', 'module' => 'Vehicle Tracking', 'description' => 'Link local vehicles to Cartrack vehicle identifiers.'],
+            ['name' => 'Manage Vehicle Tracking Settings', 'slug' => 'vehicle_tracking.settings.manage', 'module' => 'System Settings', 'description' => 'Edit Cartrack integration settings and API credentials. System Administrator only.'],
+            ['name' => 'View Vehicle Tracking Settings', 'slug' => 'vehicle_tracking.settings.view', 'module' => 'System Settings', 'description' => 'View Cartrack integration settings. System Administrator only.'],
+            ['name' => 'Sync Vehicle Tracking', 'slug' => 'vehicle_tracking.sync', 'module' => 'Vehicle Tracking', 'description' => 'Run a manual vehicle tracking API sync.'],
+            ['name' => 'View Vehicle Tracking', 'slug' => 'vehicle_tracking.view', 'module' => 'Vehicle Tracking', 'description' => 'View latest vehicle tracking status and synced Cartrack data.'],
         ];
     }
 }

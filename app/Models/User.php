@@ -145,6 +145,70 @@ class User extends Authenticatable
         return false;
     }
 
+    public const SYSTEM_ADMINISTRATOR = 'system-administrator';
+
+    public function isSystemAdministrator(): bool
+    {
+        return $this->hasRole(self::SYSTEM_ADMINISTRATOR);
+    }
+
+    /**
+     * The level of the person's highest role (0 without roles). Levels rank
+     * roles: people may only hand out roles ranked below their own.
+     */
+    public function highestRoleLevel(): int
+    {
+        return (int) $this->roles()->max('roles.level');
+    }
+
+    /**
+     * Whether this person may change someone's details, access or status.
+     * The System Administrator may change anyone. Everyone else may only
+     * change people ranked below them, never a System Administrator.
+     * Changing your own basic details is handled by the caller.
+     */
+    public function canManageUser(User $target): bool
+    {
+        if ($this->isSystemAdministrator()) {
+            return true;
+        }
+
+        if ($target->is($this) || $target->isSystemAdministrator()) {
+            return false;
+        }
+
+        return $target->highestRoleLevel() < $this->highestRoleLevel();
+    }
+
+    /** Whether this person may edit a role's details and permissions. */
+    public function canManageRole(Role $role): bool
+    {
+        if ($this->isSystemAdministrator()) {
+            return true;
+        }
+
+        return $role->slug !== self::SYSTEM_ADMINISTRATOR && (int) $role->level < $this->highestRoleLevel();
+    }
+
+    /** Role ids this person may give to or take from others. */
+    public function assignableRoleIds(): array
+    {
+        if ($this->isSystemAdministrator()) {
+            return Role::pluck('id')->all();
+        }
+
+        return Role::where('slug', '!=', self::SYSTEM_ADMINISTRATOR)
+            ->where('level', '<', $this->highestRoleLevel())
+            ->pluck('id')
+            ->all();
+    }
+
+    /** Permission ids this person may hand out: only what they hold themselves. */
+    public function grantablePermissionIds(): array
+    {
+        return $this->effectivePermissions()->pluck('id')->map(fn ($id) => (int) $id)->all();
+    }
+
     public function effectivePermissions()
     {
         if ($this->hasRole('system-administrator') && Schema::hasTable('permissions')) {

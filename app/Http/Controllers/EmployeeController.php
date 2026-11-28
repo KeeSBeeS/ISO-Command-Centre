@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class EmployeeController extends Controller
 {
@@ -49,12 +50,16 @@ class EmployeeController extends Controller
             'selectedDirectPermissions' => [],
             'permissions' => Permission::orderBy('module')->orderBy('name')->get()->groupBy('module'),
             'profile' => null,
+            'accessLocked' => false,
+            'assignableRoleIds' => auth()->user()->assignableRoleIds(),
+            'grantablePermissionIds' => auth()->user()->grantablePermissionIds(),
         ]);
     }
 
     public function store(Request $request)
     {
         $data = $this->validated($request);
+        [$roleIds, $directPermissionIds] = $this->checkedAccess($request, new User(), $data);
         $temporaryPassword = $data['password'] ?: $this->generatePassword();
 
         $userData = [
@@ -87,10 +92,7 @@ class EmployeeController extends Controller
         ]);
 
         $employee->departments()->sync($data['department_ids'] ?? []);
-        $employee->roles()->sync($data['role_ids'] ?? []);
-        if (Schema::hasTable('permission_user') && $request->user() && $request->user()->hasPermission('permissions.manage')) {
-            $employee->directPermissions()->sync($data['direct_permission_ids'] ?? []);
-        }
+        $this->syncAccess($employee, $roleIds, $directPermissionIds);
 
         $emailSent = $this->sendNewUserCredentials($employee, $temporaryPassword);
 
@@ -139,8 +141,9 @@ class EmployeeController extends Controller
         return view('employees.show', compact('employee', 'lateAttendanceStats', 'recentLateAttendance'));
     }
 
-    public function edit(User $employee)
+    public function edit(Request $request, User $employee)
     {
+        $this->authorizeChange($request, $employee);
         $editRelations = ['profile', 'departments', 'roles'];
         if (Schema::hasTable('permission_user')) {
             $editRelations[] = 'directPermissions';
@@ -156,12 +159,22 @@ class EmployeeController extends Controller
             'selectedDirectPermissions' => Schema::hasTable('permission_user') ? $employee->directPermissions->pluck('id')->all() : [],
             'permissions' => Permission::orderBy('module')->orderBy('name')->get()->groupBy('module'),
             'profile' => $employee->profile,
+            // People may edit their own details, but never their own access.
+            'accessLocked' => $request->user()->is($employee) && !$request->user()->isSystemAdministrator(),
+            'assignableRoleIds' => $request->user()->assignableRoleIds(),
+            'grantablePermissionIds' => $request->user()->grantablePermissionIds(),
         ]);
     }
 
     public function update(Request $request, User $employee)
     {
+        $this->authorizeChange($request, $employee);
         $data = $this->validated($request, $employee->id);
+        [$roleIds, $directPermissionIds] = $this->checkedAccess($request, $employee, $data);
+
+        if ($request->user()->is($employee) && $data['status'] !== 'active') {
+            throw ValidationException::withMessages(['status' => 'You cannot deactivate your own account.']);
+        }
 
         $userData = [
             'name' => $data['name'],
@@ -203,10 +216,7 @@ class EmployeeController extends Controller
         );
 
         $employee->departments()->sync($data['department_ids'] ?? []);
-        $employee->roles()->sync($data['role_ids'] ?? []);
-        if (Schema::hasTable('permission_user') && $request->user() && $request->user()->hasPermission('permissions.manage')) {
-            $employee->directPermissions()->sync($data['direct_permission_ids'] ?? []);
-        }
+        $this->syncAccess($employee, $roleIds, $directPermissionIds);
 
         if ($newPassword) {
             $emailSent = $this->sendNewUserCredentials($employee, $newPassword, true);
@@ -230,10 +240,106 @@ class EmployeeController extends Controller
             return back()->withErrors(['employee' => 'You cannot deactivate your own account.']);
         }
 
+        abort_unless($request->user()->canManageUser($employee), 403, 'You cannot deactivate someone at or above your own level.');
+
         $employee->update(['status' => 'inactive']);
         $employee->profile()->update(['status' => 'inactive']);
 
         return redirect()->route('employees.index')->with('success', 'Employee access deactivated.');
+    }
+
+    /**
+     * People may edit their own details, and others ranked below them.
+     * Nobody but the System Administrator may change a System Administrator.
+     */
+    private function authorizeChange(Request $request, User $employee): void
+    {
+        $actor = $request->user();
+
+        abort_unless(
+            $actor->is($employee) || $actor->canManageUser($employee),
+            403,
+            'You cannot change someone at or above your own level.'
+        );
+    }
+
+    /**
+     * Works out the roles and direct permissions the employee ends up with,
+     * and refuses any the signed-in person may not hand out. Roles and
+     * permissions outside the person's reach are kept exactly as they were.
+     *
+     * @return array{0: array<int>, 1: array<int>|null} role ids, direct permission ids (null = leave unchanged)
+     */
+    private function checkedAccess(Request $request, User $employee, array $data): array
+    {
+        $actor = $request->user();
+        $currentRoleIds = $employee->exists ? $employee->roles()->pluck('roles.id')->map(fn ($id) => (int) $id)->all() : [];
+        $canSetDirect = Schema::hasTable('permission_user') && $actor->hasPermission('permissions.manage');
+        $currentDirectIds = $employee->exists && Schema::hasTable('permission_user')
+            ? $employee->directPermissions()->pluck('permissions.id')->map(fn ($id) => (int) $id)->all()
+            : [];
+
+        // Your own access is never changed from your own employee form,
+        // except by the System Administrator, who may not drop that role.
+        if ($employee->exists && $actor->is($employee)) {
+            if (!$actor->isSystemAdministrator()) {
+                return [$currentRoleIds, null];
+            }
+
+            $requested = array_map('intval', $data['role_ids'] ?? []);
+            $systemRoleId = (int) Role::where('slug', User::SYSTEM_ADMINISTRATOR)->value('id');
+            if ($systemRoleId && !in_array($systemRoleId, $requested, true)) {
+                throw ValidationException::withMessages(['role_ids' => 'You cannot remove your own System Administrator role.']);
+            }
+
+            return [$requested, $canSetDirect ? array_map('intval', $data['direct_permission_ids'] ?? []) : null];
+        }
+
+        $roleIds = $this->mergeWithinReach(
+            array_map('intval', $data['role_ids'] ?? []),
+            $currentRoleIds,
+            $actor->assignableRoleIds(),
+            'role_ids',
+            'You cannot give a role ranked at or above your own.'
+        );
+
+        $directIds = null;
+        if ($canSetDirect) {
+            $directIds = $this->mergeWithinReach(
+                array_map('intval', $data['direct_permission_ids'] ?? []),
+                $currentDirectIds,
+                $actor->grantablePermissionIds(),
+                'direct_permission_ids',
+                'You cannot give a permission you do not have yourself.'
+            );
+        }
+
+        return [$roleIds, $directIds];
+    }
+
+    /**
+     * Applies the requested ids within the person's reach and keeps the
+     * current ids outside it. Adding an id outside it is refused.
+     */
+    private function mergeWithinReach(array $requested, array $current, array $reach, string $field, string $message): array
+    {
+        $added = array_diff($requested, $current);
+        if (array_diff($added, $reach) !== []) {
+            throw ValidationException::withMessages([$field => $message]);
+        }
+
+        $kept = array_diff($current, $reach);
+
+        return array_values(array_unique(array_merge(array_intersect($requested, $reach), $kept)));
+    }
+
+    private function syncAccess(User $employee, array $roleIds, ?array $directPermissionIds): void
+    {
+        $employee->roles()->sync($roleIds);
+
+        if ($directPermissionIds !== null && Schema::hasTable('permission_user')) {
+            $employee->directPermissions()->sync($directPermissionIds);
+        }
     }
 
     private function validated(Request $request, ?int $ignoreUserId = null): array

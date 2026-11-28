@@ -22,7 +22,7 @@ class EveryPageTest extends TestCase
     use InstallsIsoSchema;
     use RefreshDatabase;
 
-    private User $admin;
+    protected User $admin;
 
     protected function setUp(): void
     {
@@ -34,7 +34,12 @@ class EveryPageTest extends TestCase
         $this->installIsoSchema();
         $this->admin = $this->userWithRole('system-administrator');
 
-        // Bring the database up to date the way older sites did, one update page at a time.
+        $this->runLegacyUpdatePages();
+    }
+
+    /** Brings the database up to date the way older sites did, one update page at a time. */
+    protected function runLegacyUpdatePages(): void
+    {
         foreach (Route::getRoutes() as $route) {
             if (in_array('POST', $route->methods(), true) && preg_match('#^updates/v[0-9-]+$#', $route->uri())) {
                 $this->actingAs($this->admin)->post('/'.$route->uri());

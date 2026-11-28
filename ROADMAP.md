@@ -28,15 +28,15 @@ Status key: ✅ done · 🔄 in progress · ⏳ waiting for approval or answers 
   - Only the data in the `customers` table is carried into the new client hierarchy. The `crm_*` tables are ignored.
   - Section level: decided in Phase 2 (recommendation: an optional "Area / section" field on the asset rather than a separate level).
 
-## Phase 1B: Fixes from the audit ⬜
+## Phase 1B: Fixes from the audit 🔄
 
-### v3.2.0: Security and install fixes
+### v3.2.0: Security and install fixes ✅ (built and tested, waiting for merge and release)
 
-- ⬜ **B1 (critical):** stop privilege escalation. Only people at or above a role's level may grant it. Nobody can grant a permission they don't hold. Only the System Administrator can grant System Administrator, edit that role, or edit or deactivate System Administrator accounts.
-- ⬜ **B2:** `CheckPermission` checks that the user is active before the System Administrator bypass.
-- ⬜ **B7:** throttle login attempts.
-- ⬜ **B3/B4:** add a "baseline" migration that creates every table and permission the old `/updates/vX-Y-Z` pages created, guarded and idempotent. A fresh install then works without running those pages. The old pages stay for older sites.
-- ⬜ Tests for each fix.
+- ✅ **B1 (critical):** stop privilege escalation. Only people at or above a role's level may grant it. Nobody can grant a permission they don't hold. Only the System Administrator can grant System Administrator, edit that role, or edit or deactivate System Administrator accounts.
+- ✅ **B2:** `CheckPermission` checks that the user is active before the System Administrator bypass.
+- ✅ **B7:** throttle login attempts.
+- ✅ **B3/B4:** add a "baseline" migration that creates every table and permission the old `/updates/vX-Y-Z` pages created, guarded and idempotent. A fresh install then works without running those pages. The old pages stay for older sites.
+- ✅ Tests for each fix.
 
 ### Lost features: not restored
 
@@ -86,4 +86,5 @@ Source: `Oil-Report` branch `claude/oil-analysis-platform-44inch`. This is a cle
 ## Change log of this roadmap
 
 - 2026-11-28: First version, written after the Phase 1 audit.
+- 2026-11-28: v3.2.0 built and tested.
 - 2026-11-28: Recorded your answers. Dropped the restore release and renumbered the later phases.

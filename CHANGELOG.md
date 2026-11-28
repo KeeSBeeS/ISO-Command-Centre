@@ -1,5 +1,17 @@
 # Changelog
 
+## v3.2.0
+
+Security and install fixes from the Phase 1 audit. See `README_V3_2_0_SECURITY_INSTALL_FIXES.md`.
+
+- Fixed a critical permission hole: anyone allowed to edit employees could give themselves or others the System Administrator role or any permission. Role levels now limit who may give which roles. People may only give permissions they hold, may only change people ranked below them, and never a System Administrator.
+- The System Administrator can't remove their own role or deactivate themselves.
+- Role editing is limited to roles ranked below your own, without raising them or adding permissions you lack.
+- Employee and role forms show out-of-reach roles and permissions as locked. Edit and Deactivate buttons are hidden for people you can't change.
+- Deactivated accounts get no access, even with the System Administrator role.
+- Login locks for a minute after five wrong passwords for the same email and IP.
+- A fresh install now creates every table, column, permission, setting and holiday that the old `/updates/vX-Y-Z` pages add (new migration, and `App\Support\LegacyUpdateSchema`). Existing sites are left unchanged.
+
 ## v3.1.0
 
 New look, part 1: the whole site switches to the new light design. See `README_V3_1_0_NEW_LOOK.md`.

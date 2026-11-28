@@ -3,7 +3,7 @@
 Audit date: 28 November 2026. Code audited: `main` at v3.1.0 (`68c004f`).
 Also inventoried: the oil platform on `KeeSBeeS/Oil-Report`, branch `claude/oil-analysis-platform-44inch`.
 
-This is a report only. Nothing has been fixed yet. The fixes are listed in `ROADMAP.md` (Phase 1B).
+This is a report only. The fixes are tracked in `ROADMAP.md` (Phase 1B). B1, B2, B3, B4 and B7 are fixed in v3.2.0.
 
 Status labels used below:
 

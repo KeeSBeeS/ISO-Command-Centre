@@ -18,8 +18,8 @@
                     <td>{{ $role->permissions_count }}</td>
                     <td><span class="pill {{ $role->is_system ? '' : 'off' }}">{{ $role->is_system ? 'System' : 'Custom' }}</span></td>
                     <td class="actions right">
-                        @if(auth()->user()->hasPermission('roles.edit'))<a class="btn" href="{{ route('roles.edit',$role) }}">Edit Matrix</a>@endif
-                        @if(auth()->user()->hasPermission('roles.delete') && !$role->is_system)<form method="post" action="{{ route('roles.destroy',$role) }}" onsubmit="return confirm('Delete this role?')">@csrf @method('DELETE')<button class="btn danger" type="submit">Delete</button></form>@endif
+                        @if(auth()->user()->hasPermission('roles.edit') && auth()->user()->canManageRole($role))<a class="btn" href="{{ route('roles.edit',$role) }}">Edit Matrix</a>@endif
+                        @if(auth()->user()->hasPermission('roles.delete') && !$role->is_system && auth()->user()->canManageRole($role))<form method="post" action="{{ route('roles.destroy',$role) }}" onsubmit="return confirm('Delete this role?')">@csrf @method('DELETE')<button class="btn danger" type="submit">Delete</button></form>@endif
                     </td>
                 </tr>
             @empty
