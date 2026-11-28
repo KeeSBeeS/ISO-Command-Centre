@@ -21,7 +21,12 @@ Status key: ✅ done · 🔄 in progress · ⏳ waiting for approval or answers 
 
 - ✅ Full codebase audit, git history review and permission matrix: `docs/AUDIT_PHASE1.md`
 - ✅ Oil platform inventory (same document, section 7)
-- ⏳ Your answers to the audit questions (live version, the v2.8.5 release folder, features to keep, existing customer tables, Section level)
+- ✅ Your answers (28 Nov 2026):
+  - The live site is on v3.1.0, so the lost features are already gone there.
+  - The v2.8.5 release folder will not be supplied.
+  - The lost features are **not** to be restored.
+  - Only the data in the `customers` table is carried into the new client hierarchy. The `crm_*` tables are ignored.
+  - Section level: decided in Phase 2 (recommendation: an optional "Area / section" field on the asset rather than a separate level).
 
 ## Phase 1B: Fixes from the audit ⬜
 
@@ -33,15 +38,11 @@ Status key: ✅ done · 🔄 in progress · ⏳ waiting for approval or answers 
 - ⬜ **B3/B4:** add a "baseline" migration that creates every table and permission the old `/updates/vX-Y-Z` pages created, guarded and idempotent. A fresh install then works without running those pages. The old pages stay for older sites.
 - ⬜ Tests for each fix.
 
-### v3.3.0: Restore lost features
+### Lost features: not restored
 
-The scope depends on your answers to the audit questions, and the source is preferably the server's `releases/v2.8.5`.
+You decided not to restore the features lost between v1.8 and v2.8.0. Their unreachable leftover code (B5, B6) stays as it is for now. Phase 2 proposes removing the old CRM client code, because the new client module replaces it.
 
-- ⬜ Restore only the modules you choose. Candidates: employee compliance and policies (v2.8.0), overtime register, leave allocation and balances, sick workflow, vehicle PDF reports, settings page with holiday sync, sortable employees, the 20th-to-20th attendance period and exception email.
-- ⬜ Remove or wire up the orphaned code (B5, B6), so no view links to a route that doesn't exist.
-- ⬜ Tidy-ups from audit section 4.
-
-## Phase 2: Client hierarchy ⬜ (planned v3.4.0)
+## Phase 2: Client hierarchy ⬜ (planned v3.3.0)
 
 Client > Site > Plant (> Asset > Installed equipment in Phase 3)
 
@@ -52,12 +53,12 @@ Client > Site > Plant (> Asset > Installed equipment in Phase 3)
   - `client_plants`;
   - `client_contacts`, attached to a site or a plant;
   - `contact_roles`: the role list and which fields are required per role, editable by higher roles.
-- ⬜ Migrate the existing `customers` and `crm_*` data into the new tables. Keep the old tables untouched as a backup.
+- ⬜ Copy the existing `customers` data into the new tables. Keep the `customers` table untouched as a backup. The `crm_*` tables are not used.
 - ⬜ Permissions split into add, edit and delete per level. New **Salesperson** role, add-only. A record's creator is stored, and nobody edits or deletes without the edit or delete permission.
 - ⬜ Client list and client summary page: one card per site, site contacts at the top, plants and their contacts below.
 - ⬜ An audit trail of who added what.
 
-## Phase 3: Assets and installed equipment ⬜ (planned v3.5.0)
+## Phase 3: Assets and installed equipment ⬜ (planned v3.4.0)
 
 - ⬜ Questions and recommendations: the starting field list, equipment types, photo storage.
 - ⬜ `assets` per plant (about 30 per plant), such as Mill A.
@@ -66,7 +67,7 @@ Client > Site > Plant (> Asset > Installed equipment in Phase 3)
 - ⬜ Multiple photos per equipment item, using the existing encrypted storage and resized for phones.
 - ⬜ Service history per equipment item, which sets "last service date".
 
-## Phase 4: Oil analysis module ⬜ (planned v3.6.0)
+## Phase 4: Oil analysis module ⬜ (planned v3.5.0)
 
 Source: `Oil-Report` branch `claude/oil-analysis-platform-44inch`. This is a clean import of the module only, with no data migration.
 
@@ -85,3 +86,4 @@ Source: `Oil-Report` branch `claude/oil-analysis-platform-44inch`. This is a cle
 ## Change log of this roadmap
 
 - 2026-11-28: First version, written after the Phase 1 audit.
+- 2026-11-28: Recorded your answers. Dropped the restore release and renumbered the later phases.
