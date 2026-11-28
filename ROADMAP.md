@@ -1,0 +1,87 @@
+# ISO Command Centre roadmap
+
+This roadmap covers making ISO Command Centre the central platform for the company. It brings in the client hierarchy, client assets and installed equipment, and the oil analysis module.
+
+Rules for every phase:
+
+- I propose the plan for each phase and wait for your approval before writing code.
+- Every update bumps `VERSION` and adds a `CHANGELOG.md` entry and a `README_V<version>_<TOPIC>.md` note.
+- Database changes are idempotent migrations. New permissions go in a migration and in the installer.
+- Every update ships as a GitHub release through the Update Manager.
+- Every change is tested, including `EveryPageTest` on SQLite and MySQL. Every changed page is checked at phone, tablet and PC widths.
+- No existing feature is removed.
+
+Version numbers below are planned and may shift if a phase splits.
+
+Status key: ✅ done · 🔄 in progress · ⏳ waiting for approval or answers · ⬜ not started
+
+---
+
+## Phase 1: Audit ✅
+
+- ✅ Full codebase audit, git history review and permission matrix: `docs/AUDIT_PHASE1.md`
+- ✅ Oil platform inventory (same document, section 7)
+- ⏳ Your answers to the audit questions (live version, the v2.8.5 release folder, features to keep, existing customer tables, Section level)
+
+## Phase 1B: Fixes from the audit ⬜
+
+### v3.2.0: Security and install fixes
+
+- ⬜ **B1 (critical):** stop privilege escalation. Only people at or above a role's level may grant it. Nobody can grant a permission they don't hold. Only the System Administrator can grant System Administrator, edit that role, or edit or deactivate System Administrator accounts.
+- ⬜ **B2:** `CheckPermission` checks that the user is active before the System Administrator bypass.
+- ⬜ **B7:** throttle login attempts.
+- ⬜ **B3/B4:** add a "baseline" migration that creates every table and permission the old `/updates/vX-Y-Z` pages created, guarded and idempotent. A fresh install then works without running those pages. The old pages stay for older sites.
+- ⬜ Tests for each fix.
+
+### v3.3.0: Restore lost features
+
+The scope depends on your answers to the audit questions, and the source is preferably the server's `releases/v2.8.5`.
+
+- ⬜ Restore only the modules you choose. Candidates: employee compliance and policies (v2.8.0), overtime register, leave allocation and balances, sick workflow, vehicle PDF reports, settings page with holiday sync, sortable employees, the 20th-to-20th attendance period and exception email.
+- ⬜ Remove or wire up the orphaned code (B5, B6), so no view links to a route that doesn't exist.
+- ⬜ Tidy-ups from audit section 4.
+
+## Phase 2: Client hierarchy ⬜ (planned v3.4.0)
+
+Client > Site > Plant (> Asset > Installed equipment in Phase 3)
+
+- ⬜ Questions and recommendations before starting: contact roles and required fields, Section level, data migration.
+- ⬜ Tables:
+  - `clients`: name, where they are, what they do;
+  - `client_sites`: location, with coordinates for the existing Google Maps distance feature;
+  - `client_plants`;
+  - `client_contacts`, attached to a site or a plant;
+  - `contact_roles`: the role list and which fields are required per role, editable by higher roles.
+- ⬜ Migrate the existing `customers` and `crm_*` data into the new tables. Keep the old tables untouched as a backup.
+- ⬜ Permissions split into add, edit and delete per level. New **Salesperson** role, add-only. A record's creator is stored, and nobody edits or deletes without the edit or delete permission.
+- ⬜ Client list and client summary page: one card per site, site contacts at the top, plants and their contacts below.
+- ⬜ An audit trail of who added what.
+
+## Phase 3: Assets and installed equipment ⬜ (planned v3.5.0)
+
+- ⬜ Questions and recommendations: the starting field list, equipment types, photo storage.
+- ⬜ `assets` per plant (about 30 per plant), such as Mill A.
+- ⬜ `installed_equipment` per asset (filters, breathers, bearing lubrication and so on), with serial numbers, last service date and details.
+  - A flexible design: fixed core columns plus admin-defined extra fields per equipment type, so new fields need no code change.
+- ⬜ Multiple photos per equipment item, using the existing encrypted storage and resized for phones.
+- ⬜ Service history per equipment item, which sets "last service date".
+
+## Phase 4: Oil analysis module ⬜ (planned v3.6.0)
+
+Source: `Oil-Report` branch `claude/oil-analysis-platform-44inch`. This is a clean import of the module only, with no data migration.
+
+- ⬜ Questions and recommendations: the AI provider (Claude), client-facing logins, the report letterhead.
+- ⬜ Port the samples, reports, limits, applications and jobs tables as migrations, linked to the Phase 3 assets.
+- ⬜ An **Add oil analysis** button on a plant and on an asset, where you pick the asset.
+  - Manual entry of readings.
+  - Upload a PDF **or photo** of the lab report. Claude reads it and fills the tables. Photo support is new: the oil platform reads PDFs only.
+- ⬜ Rules-based evaluation against limits, AI-written interpretation, review and approval, and the PDF report.
+- ⬜ Background processing through the existing `cron.php` → `schedule:run`. There is no separate worker.
+- ⬜ Every reading kept, with a trend view per asset.
+- ⬜ Oil permissions fitted into the ISO permission matrix.
+
+---
+
+## Change log of this roadmap
+
+- 2026-11-28: First version, written after the Phase 1 audit.
