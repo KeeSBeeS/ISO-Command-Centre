@@ -16,6 +16,11 @@ class CheckPermission
             return redirect()->route('login');
         }
 
+        // An inactive account gets nothing, whatever its role.
+        if ($user->status !== 'active') {
+            abort(403, 'This employee profile is inactive.');
+        }
+
         if ($user->hasRole('system-administrator')) {
             return $next($request);
         }

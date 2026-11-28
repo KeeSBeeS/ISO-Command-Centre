@@ -36,9 +36,15 @@
         </div>
         <div class="card">
             <h2>Roles</h2>
+            @if($accessLocked ?? false)
+                <p class="muted small">You can't change your own roles or permissions. Ask someone ranked above you.</p>
+            @elseif(!auth()->user()->isSystemAdministrator())
+                <p class="muted small">You can give roles ranked below your own. Locked roles stay as they are.</p>
+            @endif
             <div class="checkbox-grid">
                 @foreach($roles as $role)
-                    <label class="check"><input type="checkbox" name="role_ids[]" value="{{ $role->id }}" @checked(in_array($role->id, old('role_ids',$selectedRoles)))><span>{{ $role->name }}<br><small class="muted">Level {{ $role->level }}</small></span></label>
+                    @php($roleLocked = ($accessLocked ?? false) || !in_array($role->id, $assignableRoleIds ?? [], true))
+                    <label class="check"><input type="checkbox" name="role_ids[]" value="{{ $role->id }}" @checked(in_array($role->id, old('role_ids',$selectedRoles))) @disabled($roleLocked)><span>{{ $role->name }}<br><small class="muted">Level {{ $role->level }}@if($roleLocked) · locked @endif</small></span></label>
                 @endforeach
             </div>
         </div>
@@ -51,7 +57,8 @@
                 <h3 style="margin-bottom:8px">{{ $module }}</h3>
                 <div class="checkbox-grid" style="margin-bottom:14px">
                     @foreach($items as $permission)
-                        <label class="check"><input type="checkbox" name="direct_permission_ids[]" value="{{ $permission->id }}" @checked(in_array($permission->id, old('direct_permission_ids',$selectedDirectPermissions ?? [])))><span>{{ $permission->name }}<br><small class="muted">{{ $permission->slug }}</small></span></label>
+                        @php($permissionLocked = ($accessLocked ?? false) || !in_array($permission->id, $grantablePermissionIds ?? [], true))
+                        <label class="check"><input type="checkbox" name="direct_permission_ids[]" value="{{ $permission->id }}" @checked(in_array($permission->id, old('direct_permission_ids',$selectedDirectPermissions ?? []))) @disabled($permissionLocked)><span>{{ $permission->name }}<br><small class="muted">{{ $permission->slug }}@if($permissionLocked) · locked @endif</small></span></label>
                     @endforeach
                 </div>
             @endforeach

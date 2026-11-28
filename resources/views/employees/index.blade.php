@@ -22,7 +22,7 @@
                     <td>@forelse($employee->departments as $department)<span class="pill">{{ $department->name }}</span>@empty<span class="muted">None</span>@endforelse</td>
                     <td>@forelse($employee->roles as $role)<span class="pill">{{ $role->name }}</span>@empty<span class="muted">None</span>@endforelse</td>
                     <td><span class="pill {{ $employee->status === 'active' ? '' : 'off' }}">{{ ucfirst($employee->status) }}</span></td>
-                    <td class="actions right"><a class="btn" href="{{ route('employees.show',$employee) }}">View</a>@if(auth()->user()->hasPermission('employees.edit'))<a class="btn" href="{{ route('employees.edit',$employee) }}">Edit</a>@endif</td>
+                    <td class="actions right"><a class="btn" href="{{ route('employees.show',$employee) }}">View</a>@if(auth()->user()->hasPermission('employees.edit') && (auth()->user()->is($employee) || auth()->user()->canManageUser($employee)))<a class="btn" href="{{ route('employees.edit',$employee) }}">Edit</a>@endif</td>
                 </tr>
             @empty
                 <tr><td colspan="5" class="muted">No employees loaded yet.</td></tr>

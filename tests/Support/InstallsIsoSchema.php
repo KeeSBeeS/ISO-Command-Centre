@@ -5,6 +5,7 @@ namespace Tests\Support;
 use App\Http\Controllers\InstallController;
 use App\Models\Role;
 use App\Models\User;
+use App\Support\LegacyUpdateSchema;
 use ReflectionMethod;
 
 /**
@@ -19,6 +20,7 @@ trait InstallsIsoSchema
         foreach (['createTables', 'seedPermissionsAndRoles'] as $method) {
             (new ReflectionMethod($installer, $method))->invoke($installer);
         }
+        LegacyUpdateSchema::ensure(); // as InstallController::install() does
         $this->artisan('migrate', ['--force' => true]);
         is_dir(storage_path('app')) || mkdir(storage_path('app'), 0755, true);
         file_put_contents(storage_path('app/isoadmin_installed.lock'), 'test');

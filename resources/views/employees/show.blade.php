@@ -15,11 +15,11 @@
         <p><strong>Mobile:</strong> {{ optional($employee->profile)->mobile ?? 'Not set' }}</p>
         <p><strong>Started:</strong> {{ optional(optional($employee->profile)->started_at)->format('Y-m-d') ?? 'Not set' }}</p>
         <div class="actions">
-            @if(auth()->user()->hasPermission('employees.edit'))<a class="btn primary" href="{{ route('employees.edit',$employee) }}">Edit Employee</a>@endif
+            @if(auth()->user()->hasPermission('employees.edit') && (auth()->user()->is($employee) || auth()->user()->canManageUser($employee)))<a class="btn primary" href="{{ route('employees.edit',$employee) }}">Edit Employee</a>@endif
             @if(auth()->user()->hasPermission('employee_documents.upload') && \Illuminate\Support\Facades\Schema::hasTable('employee_documents'))
                 <a class="btn" href="{{ route('employee_documents.create',$employee) }}">Attach Document</a>
             @endif
-            @if(auth()->user()->hasPermission('employees.delete') && auth()->id() !== $employee->id)
+            @if(auth()->user()->hasPermission('employees.delete') && auth()->id() !== $employee->id && auth()->user()->canManageUser($employee))
                 <form method="post" action="{{ route('employees.destroy',$employee) }}" onsubmit="return confirm('Deactivate this employee?')">@csrf @method('DELETE')<button class="btn danger" type="submit">Deactivate</button></form>
             @endif
         </div>
