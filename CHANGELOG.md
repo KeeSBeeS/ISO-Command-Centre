@@ -1,5 +1,15 @@
 # Changelog
 
+## v3.6.0
+
+Laravel 12 upgrade. See `README_V3_6_0_LARAVEL_12.md`.
+
+- Laravel 11.57.2 → 12.74.0 (tinker 2.10; dev: collision 8.6, sail 1.41, pail 1.2, phpunit 11.5). `composer audit` reports no advisories.
+- Every item in the upgrade guide checked against the code. Only two tests needed a change (MySQL table listing).
+- Tests can no longer delete the real `storage/` folder when setup fails (`Tests\Support\UsesTemporaryStorage`).
+- Checked with a real update from the v3.5.1 release zip to the v3.6.0 zip through the Update Manager, and a rollback.
+- Claude reading lab reports moves to v3.7.0.
+
 ## v3.5.1
 
 Dependency security updates. See `README_V3_5_1_SECURITY_UPDATES.md`.
