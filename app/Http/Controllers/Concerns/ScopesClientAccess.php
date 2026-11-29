@@ -8,6 +8,8 @@ use App\Models\ClientSite;
 use App\Models\Customer;
 use App\Models\EquipmentService;
 use App\Models\InstalledEquipment;
+use App\Models\OilSample;
+use App\Models\OilSamplePoint;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
 
@@ -75,5 +77,28 @@ trait ScopesClientAccess
         $this->authorizeEquipment($request, $customer, $equipment);
 
         return $equipment;
+    }
+
+    protected function requireOil(): void
+    {
+        abort_unless(Schema::hasTable('oil_samples'), 404, 'Install the v3.5.0 update first.');
+    }
+
+    protected function authorizePoint(Request $request, Customer $customer, OilSamplePoint $point): ClientAsset
+    {
+        $asset = $point->asset;
+        abort_unless($asset && ! $asset->trashed(), 404);
+        $this->authorizeAsset($request, $customer, $asset);
+
+        return $asset;
+    }
+
+    protected function authorizeSample(Request $request, Customer $customer, OilSample $sample): OilSamplePoint
+    {
+        $point = $sample->point;
+        abort_unless($point && ! $point->trashed(), 404);
+        $this->authorizePoint($request, $customer, $point);
+
+        return $point;
     }
 }

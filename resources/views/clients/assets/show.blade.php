@@ -61,6 +61,37 @@
     </div>
 </div>
 
+@if(isset($asset->samplePoints) && $user->hasPermission('oil.view'))
+    <div class="card flush" style="margin-top:16px">
+        <div class="card-head"><h3>Oil analysis</h3>
+            <div class="actions">
+                @if($user->hasPermission('oil.create'))
+                    <a class="btn" href="{{ route('oil.points.create', [$customer, $asset]) }}"><x-icon name="plus" size="16" /> Sample point</a>
+                    <a class="btn primary" href="{{ route('oil.start', [$customer, $plant, 'asset' => $asset->id]) }}"><x-icon name="oil" size="16" /> Add oil analysis</a>
+                @endif
+            </div>
+        </div>
+        <div class="table-wrap" style="border:0;border-radius:0">
+            <table>
+                <thead><tr><th>Sample point</th><th>Application · oil</th><th>Latest reading</th><th>Severity</th><th></th></tr></thead>
+                <tbody>
+                @forelse($asset->samplePoints as $point)
+                    <tr @unless($point->is_active) class="muted" @endunless>
+                        <td><strong>{{ $point->name }}</strong></td>
+                        <td>{{ \App\Models\OilApplication::labelFor($point->application) }}<br><span class="muted small">{{ $point->oilLabel() }}</span></td>
+                        <td>{{ optional($point->latestSample?->sample_date)->format('d M Y') ?? '—' }}</td>
+                        <td>@if($point->latestSample)@include('oil._severity', ['severity' => $point->latestSample->severity])@else<span class="muted">—</span>@endif</td>
+                        <td><div class="actions right"><a class="btn" href="{{ route('oil.points.show', [$customer, $point]) }}"><x-icon name="trend" size="16" /> Trends</a></div></td>
+                    </tr>
+                @empty
+                    <tr><td colspan="5" class="muted">No sample points yet. Add one for each oil compartment, such as the main gearbox.</td></tr>
+                @endforelse
+                </tbody>
+            </table>
+        </div>
+    </div>
+@endif
+
 @if($user->hasPermission('assets.delete'))
     <div class="card" style="margin-top:16px">
         <h3>Delete asset</h3>

@@ -12,6 +12,8 @@ use App\Models\ClientSite;
 use App\Models\Customer;
 use App\Models\EquipmentService;
 use App\Models\InstalledEquipment;
+use App\Models\OilSample;
+use App\Models\OilSamplePoint;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
 
@@ -202,6 +204,8 @@ class CustomerController extends Controller
             'equipment' => InstalledEquipment::onlyTrashed()->findOrFail($id),
             'service' => EquipmentService::onlyTrashed()->findOrFail($id),
             'photo' => ClientPhoto::onlyTrashed()->findOrFail($id),
+            'sample_point' => OilSamplePoint::onlyTrashed()->findOrFail($id),
+            'oil_sample' => OilSample::onlyTrashed()->findOrFail($id),
             default => abort(404),
         };
 
@@ -241,6 +245,13 @@ class CustomerController extends Controller
                     ->orWhere(fn ($q2) => $q2->where('photoable_type', 'equipment')->whereIn('photoable_id', $equipmentIds))
                     ->orWhere(fn ($q2) => $q2->where('photoable_type', 'service')->whereIn('photoable_id', $serviceIds)))
                     ->get()->map(fn ($m) => ['type' => 'photo', 'model' => $m, 'label' => $m->changeSubjectLabel()]));
+
+            if (Schema::hasTable('oil_samples')) {
+                $pointIds = OilSamplePoint::withTrashed()->whereIn('client_asset_id', $assetIds)->pluck('id');
+                $rows = $rows
+                    ->concat(OilSamplePoint::onlyTrashed()->whereIn('id', $pointIds)->with('asset')->get()->map(fn ($m) => ['type' => 'sample_point', 'model' => $m, 'label' => 'Sample point '.$m->changeSubjectLabel()]))
+                    ->concat(OilSample::onlyTrashed()->whereIn('oil_sample_point_id', $pointIds)->with('point')->get()->map(fn ($m) => ['type' => 'oil_sample', 'model' => $m, 'label' => $m->changeSubjectLabel()]));
+            }
         }
 
         return $rows->sortByDesc(fn ($row) => $row['model']->deleted_at)->values();

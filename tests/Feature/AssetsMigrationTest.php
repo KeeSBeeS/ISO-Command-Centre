@@ -42,10 +42,12 @@ class AssetsMigrationTest extends TestCase
     private function buildV330Site(): void
     {
         $this->installIsoSchema();
-        foreach (self::TABLES as $table) {
+        // v3.5.0 tables point at these, so they go first.
+        foreach (array_merge(['oil_sample_values', 'oil_samples', 'oil_sample_points', 'oil_limits', 'oil_applications'], self::TABLES) as $table) {
             Schema::dropIfExists($table);
         }
         DB::table('permissions')->where('slug', 'like', 'asset%')->delete();
+        DB::table('permissions')->where('slug', 'like', 'oil.%')->delete();
         DB::table('customers')->insert(['company_name' => 'DRD Gold', 'status' => 'active', 'created_at' => now(), 'updated_at' => now()]);
         // A custom role that can edit clients counts as management too.
         $custom = DB::table('roles')->insertGetId(['name' => 'Sales Manager', 'slug' => 'sales-manager', 'level' => 60, 'is_system' => false, 'created_at' => now(), 'updated_at' => now()]);

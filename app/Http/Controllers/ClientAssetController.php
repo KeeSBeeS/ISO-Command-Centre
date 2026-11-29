@@ -8,6 +8,7 @@ use App\Models\ClientAsset;
 use App\Models\ClientPlant;
 use App\Models\Customer;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 
 /** The client's machines on a plant, such as Mill A. */
@@ -37,6 +38,9 @@ class ClientAssetController extends Controller
         $this->requireAssets();
         $plant = $this->authorizeAsset($request, $customer, $asset);
         $asset->load(['type', 'creator', 'photos', 'equipment' => fn ($q) => $q->with('type')->orderByRaw("case status when 'active' then 0 else 1 end")->orderBy('position')]);
+        if (Schema::hasTable('oil_samples')) {
+            $asset->load(['samplePoints.latestSample']);
+        }
 
         return view('clients.assets.show', ['customer' => $customer, 'site' => $plant->site, 'plant' => $plant, 'asset' => $asset]);
     }

@@ -16,6 +16,7 @@
     </div>
     <div class="actions">
         @if($user->hasPermission('clients.edit'))<a class="btn" href="{{ route('clients.plants.edit', [$customer, $plant]) }}"><x-icon name="edit" size="18" /> Edit plant</a>@endif
+        @if($user->hasPermission('oil.create') && \Illuminate\Support\Facades\Schema::hasTable('oil_samples'))<a class="btn" href="{{ route('oil.start', [$customer, $plant]) }}"><x-icon name="oil" size="18" /> Add oil analysis</a>@endif
         @if($user->hasPermission('assets.create') && \Illuminate\Support\Facades\Route::has('clients.assets.create'))<a class="btn primary" href="{{ route('clients.assets.create', [$customer, $plant]) }}"><x-icon name="plus" size="18" /> Add asset</a>@endif
     </div>
 </div>

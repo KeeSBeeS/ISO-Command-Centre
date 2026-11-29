@@ -51,6 +51,13 @@ composer install --working-dir="$STAGE" --no-dev --prefer-dist \
 # Packages installed from source carry their git history; never ship it.
 find "$STAGE/vendor" -name .git -prune -exec rm -rf {} +
 
+# mPDF ships about 88 MB of fonts. The oil analysis report only uses DejaVu
+# (app/Oil/ReportRenderer.php, default_font dejavusans), so keep just those:
+# the zip stays small enough for the Update Manager on shared hosting.
+if [ -d "$STAGE/vendor/mpdf/mpdf/ttfonts" ]; then
+    find "$STAGE/vendor/mpdf/mpdf/ttfonts" -type f ! -name 'DejaVu*' -delete
+fi
+
 echo "$VERSION" > "$STAGE/VERSION"
 
 echo "==> Creating $ZIP"

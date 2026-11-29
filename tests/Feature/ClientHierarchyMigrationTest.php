@@ -49,6 +49,7 @@ class ClientHierarchyMigrationTest extends TestCase
         }
         DB::table('permissions')->whereIn('slug', ['clients.create', 'clients.edit', 'clients.delete', 'clients.restore', 'clients.view_all', 'contact_roles.manage'])->delete();
         DB::table('permissions')->where('slug', 'like', 'asset%')->delete();
+        DB::table('permissions')->where('slug', 'like', 'oil.%')->delete();
         DB::table('roles')->where('slug', 'salesperson')->delete();
 
         $earlier = array_values(array_filter(
@@ -68,7 +69,7 @@ class ClientHierarchyMigrationTest extends TestCase
         // RefreshDatabase already ran this migration on the empty database
         // before the installer; forget that, so it runs as on the live site.
         // Later releases' tables (v3.4.0 onwards) go first: they point at these.
-        foreach (['client_photos', 'equipment_services', 'installed_equipment', 'equipment_fields', 'equipment_types', 'client_assets', 'asset_types',
+        foreach (['oil_sample_values', 'oil_samples', 'oil_sample_points', 'oil_limits', 'oil_applications', 'client_photos', 'equipment_services', 'installed_equipment', 'equipment_fields', 'equipment_types', 'client_assets', 'asset_types',
             'client_changes', 'client_contacts', 'client_plants', 'client_sites', 'contact_roles'] as $table) {
             Schema::dropIfExists($table);
         }
@@ -147,7 +148,7 @@ class ClientHierarchyMigrationTest extends TestCase
 
         $sales = Role::where('slug', 'salesperson')->first();
         $this->assertNotNull($sales);
-        $this->assertEqualsCanonicalizing(['dashboard.view', 'profile.view', 'clients.view', 'clients.create', 'assets.view', 'assets.create', 'assets.service'], $sales->permissions->pluck('slug')->all());
+        $this->assertEqualsCanonicalizing(['dashboard.view', 'profile.view', 'clients.view', 'clients.create', 'assets.view', 'assets.create', 'assets.service', 'oil.view', 'oil.create'], $sales->permissions->pluck('slug')->all());
         $manager = Role::where('slug', 'manager')->first()->permissions->pluck('slug');
         $this->assertTrue($manager->contains('clients.view_all'));
         $this->assertFalse($manager->contains('clients.restore'));

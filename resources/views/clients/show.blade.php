@@ -154,7 +154,7 @@
                 <tbody>
                 @foreach($deleted as $row)
                     <tr>
-                        <td>{{ ucfirst($row['type']) }}</td>
+                        <td>{{ ['sample_point' => 'Sample point', 'oil_sample' => 'Oil reading'][$row['type']] ?? ucfirst($row['type']) }}</td>
                         <td>{{ $row['label'] }}</td>
                         <td>{{ optional($row['model']->deleted_at)->format('d M Y H:i') }}</td>
                         <td><div class="actions right"><form method="post" action="{{ route('clients.restore', ['type' => $row['type'], 'id' => $row['model']->id]) }}">@csrf<button class="btn" type="submit"><x-icon name="restore" size="16" /> Restore</button></form></div></td>

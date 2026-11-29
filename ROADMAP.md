@@ -63,7 +63,7 @@ Decisions (28 Nov 2026):
 - ✅ Removed the unused v2.2 CRM client controller and views.
 - ⬜ Refine the contact role list with you.
 
-## Phase 3: Assets and installed equipment ✅ (v3.4.0, built and tested, waiting for merge and release)
+## Phase 3: Assets and installed equipment ✅ (v3.4.0)
 
 Decisions (28 Nov 2026):
 - assets and equipment get their own permissions in the matrix, for management and for the salesperson whose client it is;
@@ -81,28 +81,46 @@ Decisions (28 Nov 2026):
 - ✅ Permissions `assets.view/create/edit/delete/service` and `asset_settings.manage`.
 - ⬜ Refine the field lists with you.
 
-## Phase 4: Oil analysis module ⬜ (planned v3.5.0)
-
-Decided: oil readings are taken per **sample point** (an oil compartment such as a gearbox or hydraulic unit) under an asset, with its own oil type, grade, capacity and application.
-
+## Phase 4: Oil analysis module 🔄
 
 Source: `Oil-Report` branch `claude/oil-analysis-platform-44inch`. This is a clean import of the module only, with no data migration.
 
-- ⬜ Questions and recommendations: the AI provider (Claude), client-facing logins, the report letterhead.
-- ⬜ Port the samples, reports, limits, applications and jobs tables as migrations, linked to the Phase 3 assets.
-- ⬜ An **Add oil analysis** button on a plant and on an asset, where you pick the asset.
-  - Manual entry of readings.
-  - Upload a PDF **or photo** of the lab report. Claude reads it and fills the tables. Photo support is new: the oil platform reads PDFs only.
-- ⬜ Rules-based evaluation against limits, AI-written interpretation, review and approval, and the PDF report.
-- ⬜ Background processing through the existing `cron.php` → `schedule:run`. There is no separate worker.
-- ⬜ Every reading kept, with a trend view per asset.
-- ⬜ Oil permissions fitted into the ISO permission matrix.
+Decisions (28 Nov 2026):
+- two releases;
+- management and salespeople add readings, and only management approves;
+- the report uses your letterhead;
+- client logins come later;
+- Claude Opus 5.5 reads lab reports, through the official PHP SDK.
+
+### v3.5.0: oil core ✅ (built and tested, waiting for merge and release)
+
+- ✅ Sample points (`oil_sample_points`) on assets: application, oil, ISO VG grade, new-oil viscosity, capacity.
+- ✅ Readings (`oil_samples`) with one row per value (`oil_sample_values`). Empty means not tested, never 0.
+- ✅ Rating in code (`App\Oil\OilEvaluator`, the oil platform's rules), with band limits judged against the new-oil value.
+- ✅ Limits (`oil_limits`, 60 from the oil platform) per application, with per-client overrides, and applications (`oil_applications`).
+- ✅ Draft → review → approve, a numbered report and a letterheaded PDF (mPDF). Reopen keeps the number.
+- ✅ Trends per sample point, the change since the previous reading, and the Oil analysis overview.
+- ✅ Permissions `oil.view/create/review/delete/settings`.
+
+### v3.6.0: Claude reading ⬜
+
+- ⬜ Upload a lab report PDF or photo; Claude Opus 5.5 extracts the values with structured outputs, using the oil platform's extraction rules, including older columns on the same report.
+- ⬜ Side-by-side check of the extracted values against the original before rating.
+- ⬜ Claude drafts the interpretation from the code-calculated flags; the reviewer edits it.
+- ⬜ Background processing through `cron.php` → `schedule:run`, with a "Reading the report…" page.
+- ⬜ API key under Oil settings, stored in `shared/.env`; refusal handling; recorded test replies, plus a live run on your sample reports with your approval.
+- ⏳ From you: 2–3 real lab reports (and one phone photo) to test with, and an Anthropic API key.
+
+## Maintenance ⬜
+
+- ⬜ **Dependency security updates.** `composer audit` lists 46 advisories in the locked versions, all from before this work: Laravel 11.54 (one critical), Guzzle, league/commonmark and several Symfony packages. They need a separate, tested update release (`composer update` within the allowed versions, then the full suite).
 
 ---
 
 ## Change log of this roadmap
 
 - 2026-11-28: First version, written after the Phase 1 audit.
+- 2026-11-28: v3.5.0 (Phase 4 core) built and tested. Added the dependency security item.
 - 2026-11-28: v3.4.0 (Phase 3) built and tested.
 - 2026-11-28: v3.3.0 (Phase 2) built and tested.
 - 2026-11-28: v3.2.0 built and tested.

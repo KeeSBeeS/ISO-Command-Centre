@@ -110,6 +110,24 @@ class EveryPageTest extends TestCase
                 'details' => json_encode(['micron_rating' => 10, 'check_valve' => true]), 'created_at' => now(), 'updated_at' => now(),
             ]);
         }
+        if (Schema::hasTable('oil_samples') && isset($ids['asset'])) {
+            $ids['point'] = DB::table('oil_sample_points')->insertGetId([
+                'client_asset_id' => $ids['asset'], 'name' => 'Main gearbox', 'application' => 'gearbox', 'iso_vg' => 320,
+                'is_active' => true, 'created_at' => now(), 'updated_at' => now(),
+            ]);
+            $sample = \App\Models\OilSample::create([
+                'oil_sample_point_id' => $ids['point'], 'sample_date' => now()->subDays(3)->toDateString(), 'status' => 'review', 'created_by' => $this->admin->id,
+            ]);
+            $sample->saveValues(['Fe' => 150, 'Si' => 12, 'visc40' => 300, 'water_ppm' => 300]);
+            $older = \App\Models\OilSample::create([
+                'oil_sample_point_id' => $ids['point'], 'sample_date' => now()->subDays(60)->toDateString(), 'status' => 'approved',
+                'report_no' => 'OIL-2026-0001', 'created_by' => $this->admin->id,
+            ]);
+            $older->saveValues(['Fe' => 60, 'Si' => 10]);
+            $ids['sample'] = $sample->id;
+            $ids['limit'] = DB::table('oil_limits')->value('id');
+            $ids['application'] = DB::table('oil_applications')->value('id');
+        }
 
         return array_filter($ids);
     }
@@ -136,7 +154,9 @@ class EveryPageTest extends TestCase
             if ($response->getStatusCode() >= 500) {
                 $failures[] = "/$path returned {$response->getStatusCode()}: ".mb_substr(strip_tags((string) $response->getContent()), 0, 300);
             } elseif ($response->getStatusCode() === 200 && str_contains((string) $response->headers->get('Content-Type'), 'html')
-                && ! str_contains((string) $response->getContent(), 'css/iso.css') && ! str_contains($path, 'finish')) {
+                && ! str_contains((string) $response->getContent(), 'css/iso.css') && ! str_contains($path, 'finish')
+                // The oil report is a standalone printable document (the PDF's HTML), not an app page.
+                && ! str_ends_with($path, '/report')) {
                 $failures[] = "/$path does not use the design-system stylesheet.";
             }
         }
