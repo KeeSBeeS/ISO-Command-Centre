@@ -92,7 +92,7 @@ Decisions (28 Nov 2026):
 - client logins come later;
 - Claude Opus 5.5 reads lab reports, through the official PHP SDK.
 
-### v3.5.0: oil core ✅ (built and tested, waiting for merge and release)
+### v3.5.0: oil core ✅
 
 - ✅ Sample points (`oil_sample_points`) on assets: application, oil, ISO VG grade, new-oil viscosity, capacity.
 - ✅ Readings (`oil_samples`) with one row per value (`oil_sample_values`). Empty means not tested, never 0.
@@ -113,13 +113,15 @@ Decisions (28 Nov 2026):
 
 ## Maintenance ⬜
 
-- ⬜ **Dependency security updates.** `composer audit` lists 46 advisories in the locked versions, all from before this work: Laravel 11.54 (one critical), Guzzle, league/commonmark and several Symfony packages. They need a separate, tested update release (`composer update` within the allowed versions, then the full suite).
+- ✅ **v3.5.1, dependency security updates.** All libraries updated within the existing version rules (Laravel 11.57.2). `composer audit` went from 46 advisories to 5.
+- ⬜ **Laravel 12 upgrade.** The 5 advisories left (one high: line-break injection in the `email` rule) are only fixed in Laravel 12.60 and later, and Laravel 11 no longer gets security fixes. This needs its own plan: upgrade guide review, `composer.json` constraints, full suite on both databases, and a browser pass.
 
 ---
 
 ## Change log of this roadmap
 
 - 2026-11-28: First version, written after the Phase 1 audit.
+- 2026-11-29: v3.5.1 dependency security updates built and tested; Laravel 12 upgrade added.
 - 2026-11-28: v3.5.0 (Phase 4 core) built and tested. Added the dependency security item.
 - 2026-11-28: v3.4.0 (Phase 3) built and tested.
 - 2026-11-28: v3.3.0 (Phase 2) built and tested.

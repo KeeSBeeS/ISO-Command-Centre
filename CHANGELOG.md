@@ -1,5 +1,13 @@
 # Changelog
 
+## v3.5.1
+
+Dependency security updates. See `README_V3_5_1_SECURITY_UPDATES.md`.
+
+- Updated every library within the existing version rules (Laravel 11.54.0 → 11.57.2, Guzzle 7.17, league/commonmark 2.10, Symfony 7.4.25 and others).
+- `composer audit`: 46 advisories → 5. The 5 left are in Laravel 11 and need the Laravel 12 upgrade, which is next on the roadmap.
+- Oil settings no longer shows a broken image when the letterhead file is missing.
+
 ## v3.5.0
 
 Oil analysis, part 1: the core (Phase 4). See `README_V3_5_0_OIL_ANALYSIS.md`.

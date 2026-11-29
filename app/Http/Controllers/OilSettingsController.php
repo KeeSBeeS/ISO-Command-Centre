@@ -33,7 +33,8 @@ class OilSettingsController extends Controller
             'limits' => OilLimit::where('application', $application)->with('customer')
                 ->orderByRaw('customer_id is not null')->orderBy('category')->orderBy('parameter')->get(),
             'customers' => Customer::orderBy('company_name')->get(['id', 'company_name']),
-            'letterhead' => SystemSetting::valueFor(ReportRenderer::LETTERHEAD_KEY),
+            // Only a letterhead whose file is still there (a missing file would show as a broken image).
+            'letterhead' => ($path = SystemSetting::valueFor(ReportRenderer::LETTERHEAD_KEY)) && Storage::exists($path) ? $path : null,
             'footer' => SystemSetting::valueFor(ReportRenderer::FOOTER_KEY, ''),
         ]);
     }
