@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Department;
+use App\Models\OilSample;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -10,6 +11,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Tests\Support\InstallsIsoSchema;
+use Tests\Support\UsesTemporaryStorage;
 use Tests\TestCase;
 
 /**
@@ -21,16 +23,14 @@ class EveryPageTest extends TestCase
 {
     use InstallsIsoSchema;
     use RefreshDatabase;
+    use UsesTemporaryStorage;
 
     protected User $admin;
 
     protected function setUp(): void
     {
         parent::setUp();
-        $this->app->useStoragePath(sys_get_temp_dir().'/iso-every-page-'.bin2hex(random_bytes(4)));
-        foreach (['app', 'framework/cache', 'framework/sessions', 'framework/views', 'logs'] as $dir) {
-            mkdir(storage_path($dir), 0755, true);
-        }
+        $this->useTemporaryStorage();
         $this->installIsoSchema();
         $this->admin = $this->userWithRole('system-administrator');
 
@@ -49,7 +49,7 @@ class EveryPageTest extends TestCase
 
     protected function tearDown(): void
     {
-        exec('rm -rf '.escapeshellarg(storage_path()));
+        $this->removeTemporaryStorage();
         parent::tearDown();
     }
 
@@ -115,11 +115,11 @@ class EveryPageTest extends TestCase
                 'client_asset_id' => $ids['asset'], 'name' => 'Main gearbox', 'application' => 'gearbox', 'iso_vg' => 320,
                 'is_active' => true, 'created_at' => now(), 'updated_at' => now(),
             ]);
-            $sample = \App\Models\OilSample::create([
+            $sample = OilSample::create([
                 'oil_sample_point_id' => $ids['point'], 'sample_date' => now()->subDays(3)->toDateString(), 'status' => 'review', 'created_by' => $this->admin->id,
             ]);
             $sample->saveValues(['Fe' => 150, 'Si' => 12, 'visc40' => 300, 'water_ppm' => 300]);
-            $older = \App\Models\OilSample::create([
+            $older = OilSample::create([
                 'oil_sample_point_id' => $ids['point'], 'sample_date' => now()->subDays(60)->toDateString(), 'status' => 'approved',
                 'report_no' => 'OIL-2026-0001', 'created_by' => $this->admin->id,
             ]);
