@@ -7,6 +7,7 @@ use App\Models\ClientPlant;
 use App\Models\ClientSite;
 use App\Models\Customer;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 
 /** Plants on a client site. */
 class ClientPlantController extends Controller
@@ -28,6 +29,24 @@ class ClientPlantController extends Controller
         $site->plants()->create($this->validated($request) + ['created_by' => $request->user()->id]);
 
         return redirect()->route('clients.show', $customer)->withFragment('site-'.$site->id)->with('success', 'Plant added.');
+    }
+
+    /** The plant page: its assets grouped by area, with equipment that is due or overdue. */
+    public function show(Request $request, Customer $customer, ClientPlant $plant)
+    {
+        $this->requireHierarchy();
+        $site = $this->authorizePlant($request, $customer, $plant);
+        $plant->load(['contacts' => fn ($q) => $q->with('role')->orderBy('status')->orderBy('first_name')]);
+
+        $assets = collect();
+        if (Schema::hasTable('client_assets') && $request->user()->hasPermission('assets.view')) {
+            $assets = $plant->assets()
+                ->with(['type', 'equipment' => fn ($q) => $q->where('status', 'active')])
+                ->get();
+        }
+        $areas = $assets->groupBy(fn ($asset) => $asset->area ?: '');
+
+        return view('clients.plants.show', compact('customer', 'site', 'plant', 'assets', 'areas'));
     }
 
     public function edit(Request $request, Customer $customer, ClientPlant $plant)

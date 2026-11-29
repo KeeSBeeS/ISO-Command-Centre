@@ -3,11 +3,15 @@
 namespace App\Http\Controllers;
 
 use App\Http\Controllers\Concerns\ScopesClientAccess;
+use App\Models\ClientAsset;
 use App\Models\ClientChange;
 use App\Models\ClientContact;
+use App\Models\ClientPhoto;
 use App\Models\ClientPlant;
 use App\Models\ClientSite;
 use App\Models\Customer;
+use App\Models\EquipmentService;
+use App\Models\InstalledEquipment;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
 
@@ -139,6 +143,7 @@ class CustomerController extends Controller
             $sites = $customer->sites()
                 ->with([
                     'siteContacts' => fn ($q) => $q->with('role')->orderBy('status')->orderBy('first_name'),
+                    'plants' => fn ($q) => Schema::hasTable('client_assets') ? $q->withCount('assets') : $q,
                     'plants.contacts' => fn ($q) => $q->with('role')->orderBy('status')->orderBy('first_name'),
                     'creator',
                 ])
@@ -193,6 +198,10 @@ class CustomerController extends Controller
             'site' => ClientSite::onlyTrashed()->findOrFail($id),
             'plant' => ClientPlant::onlyTrashed()->findOrFail($id),
             'contact' => ClientContact::onlyTrashed()->findOrFail($id),
+            'asset' => ClientAsset::onlyTrashed()->findOrFail($id),
+            'equipment' => InstalledEquipment::onlyTrashed()->findOrFail($id),
+            'service' => EquipmentService::onlyTrashed()->findOrFail($id),
+            'photo' => ClientPhoto::onlyTrashed()->findOrFail($id),
             default => abort(404),
         };
 
@@ -202,6 +211,9 @@ class CustomerController extends Controller
         abort_if($type !== 'client' && $customer->trashed(), 422, 'Restore the client first.');
 
         $model->restore();
+        if ($model instanceof EquipmentService) {
+            $model->equipment?->refreshLastService();
+        }
 
         return redirect()->route('clients.show', $customer)->with('success', ucfirst($type).' restored.');
     }
@@ -213,7 +225,25 @@ class CustomerController extends Controller
         $plants = ClientPlant::onlyTrashed()->whereIn('client_site_id', $siteIds)->with('site')->get()->map(fn ($m) => ['type' => 'plant', 'model' => $m, 'label' => $m->name.' ('.$m->site?->name.')']);
         $contacts = ClientContact::onlyTrashed()->whereIn('client_site_id', $siteIds)->with('site')->get()->map(fn ($m) => ['type' => 'contact', 'model' => $m, 'label' => $m->fullName().' ('.$m->site?->name.')']);
 
-        return $sites->concat($plants)->concat($contacts)->sortByDesc(fn ($row) => $row['model']->deleted_at)->values();
+        $rows = $sites->concat($plants)->concat($contacts);
+
+        if (Schema::hasTable('installed_equipment')) {
+            $plantIds = ClientPlant::withTrashed()->whereIn('client_site_id', $siteIds)->pluck('id');
+            $assetIds = ClientAsset::withTrashed()->whereIn('client_plant_id', $plantIds)->pluck('id');
+            $equipmentIds = InstalledEquipment::withTrashed()->whereIn('client_asset_id', $assetIds)->pluck('id');
+            $serviceIds = EquipmentService::withTrashed()->whereIn('installed_equipment_id', $equipmentIds)->pluck('id');
+            $rows = $rows
+                ->concat(ClientAsset::onlyTrashed()->whereIn('id', $assetIds)->get()->map(fn ($m) => ['type' => 'asset', 'model' => $m, 'label' => $m->name]))
+                ->concat(InstalledEquipment::onlyTrashed()->whereIn('id', $equipmentIds)->with(['type', 'asset'])->get()->map(fn ($m) => ['type' => 'equipment', 'model' => $m, 'label' => $m->changeSubjectLabel()]))
+                ->concat(EquipmentService::onlyTrashed()->whereIn('id', $serviceIds)->get()->map(fn ($m) => ['type' => 'service', 'model' => $m, 'label' => $m->changeSubjectLabel()]))
+                ->concat(ClientPhoto::onlyTrashed()->where(fn ($q) => $q
+                    ->where(fn ($q2) => $q2->where('photoable_type', 'asset')->whereIn('photoable_id', $assetIds))
+                    ->orWhere(fn ($q2) => $q2->where('photoable_type', 'equipment')->whereIn('photoable_id', $equipmentIds))
+                    ->orWhere(fn ($q2) => $q2->where('photoable_type', 'service')->whereIn('photoable_id', $serviceIds)))
+                    ->get()->map(fn ($m) => ['type' => 'photo', 'model' => $m, 'label' => $m->changeSubjectLabel()]));
+        }
+
+        return $rows->sortByDesc(fn ($row) => $row['model']->deleted_at)->values();
     }
 
     private function rules(bool $editing, ?int $ignoreId = null): array

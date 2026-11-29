@@ -482,6 +482,12 @@ class InstallController extends Controller
             'clients.edit',
             'clients.delete',
             'clients.view_all',
+            'assets.view',
+            'assets.create',
+            'assets.edit',
+            'assets.delete',
+            'assets.service',
+            'asset_settings.manage',
             'equipment.view',
             'equipment.manage',
             'employee_documents.view',
@@ -544,6 +550,9 @@ class InstallController extends Controller
             'profile.view',
             'clients.view',
             'clients.create',
+            'assets.view',
+            'assets.create',
+            'assets.service',
         ])->pluck('id')->all());
 
         $this->seedDefaultLeaveTypes();
@@ -624,6 +633,13 @@ class InstallController extends Controller
             ['name' => 'Restore Deleted Clients', 'slug' => 'clients.restore', 'module' => 'Clients', 'description' => 'See and restore deleted clients, sites, plants and contacts.'],
             ['name' => 'View All Clients', 'slug' => 'clients.view_all', 'module' => 'Clients', 'description' => 'See every client. Without it, people only see the clients they added.'],
             ['name' => 'Manage Contact Roles', 'slug' => 'contact_roles.manage', 'module' => 'Clients', 'description' => 'Edit the contact role list and the fields each role requires.'],
+            // v3.4.0 assets and equipment; also in migration 2026_12_08_000000.
+            ['name' => 'View Assets & Equipment', 'slug' => 'assets.view', 'module' => 'Assets & Equipment', 'description' => 'See plants\' assets, installed equipment, service history and photos for the clients this person may see.'],
+            ['name' => 'Add Assets & Equipment', 'slug' => 'assets.create', 'module' => 'Assets & Equipment', 'description' => 'Add assets, installed equipment and photos.'],
+            ['name' => 'Edit Assets & Equipment', 'slug' => 'assets.edit', 'module' => 'Assets & Equipment', 'description' => 'Edit and replace assets and installed equipment.'],
+            ['name' => 'Delete Assets & Equipment', 'slug' => 'assets.delete', 'module' => 'Assets & Equipment', 'description' => 'Delete assets, equipment, service records and photos. Deleted records can be restored.'],
+            ['name' => 'Record Equipment Services', 'slug' => 'assets.service', 'module' => 'Assets & Equipment', 'description' => 'Add service records to installed equipment.'],
+            ['name' => 'Manage Asset Settings', 'slug' => 'asset_settings.manage', 'module' => 'Assets & Equipment', 'description' => 'Add and remove asset types, equipment types and the extra fields per equipment type.'],
             ['name' => 'View Equipment', 'slug' => 'equipment.view', 'module' => 'Equipment', 'description' => 'Future module permission: view equipment.'],
             ['name' => 'Manage Equipment', 'slug' => 'equipment.manage', 'module' => 'Equipment', 'description' => 'Future module permission: create and update equipment.'],
             ['name' => 'View Employee Documents', 'slug' => 'employee_documents.view', 'module' => 'Employee Documents', 'description' => 'View employee profile documents and document reminders.'],

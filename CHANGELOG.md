@@ -1,5 +1,18 @@
 # Changelog
 
+## v3.4.0
+
+Assets and installed equipment (Phase 3). See `README_V3_4_0_ASSETS_EQUIPMENT.md`.
+
+- New plant page: the plant's assets grouped by area, with due and overdue service counts, and the plant's contacts.
+- Assets (the client's machines, such as Mill A): type, optional area, make, model, serial, criticality, status, notes and photos.
+- Installed equipment on assets: the type is picked first, then core fields plus extra fields per type (e.g. a filter's micron rating). Includes service interval, last service and next due, with overdue and due-soon flags.
+- Service history with photos; the newest service sets last service. Replace keeps the old item and its history, linked to the new one.
+- Photos are shrunk on the phone before upload, resized with a thumbnail on the server, kept privately and served only after a permission check.
+- Admin → Asset settings: management adds and removes asset types, equipment types and their extra fields. Entries in use are hidden rather than deleted.
+- New "Assets & Equipment" permissions: `assets.view/create/edit/delete/service` and `asset_settings.manage`. Management gets all of them; Salesperson gets view, add and record service, on their own clients only.
+- Changes are logged in the client history, and deletes can be restored.
+
 ## v3.3.0
 
 Client hierarchy (Phase 2). See `README_V3_3_0_CLIENT_HIERARCHY.md`.

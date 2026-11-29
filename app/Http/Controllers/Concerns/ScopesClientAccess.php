@@ -2,9 +2,12 @@
 
 namespace App\Http\Controllers\Concerns;
 
+use App\Models\ClientAsset;
 use App\Models\ClientPlant;
 use App\Models\ClientSite;
 use App\Models\Customer;
+use App\Models\EquipmentService;
+use App\Models\InstalledEquipment;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
 
@@ -39,5 +42,38 @@ trait ScopesClientAccess
         $this->authorizeSite($request, $customer, $site);
 
         return $site;
+    }
+
+    protected function requireAssets(): void
+    {
+        abort_unless(Schema::hasTable('installed_equipment'), 404, 'Install the v3.4.0 update first.');
+    }
+
+    /** The asset's plant, after checking the whole chain up to the client in the address. */
+    protected function authorizeAsset(Request $request, Customer $customer, ClientAsset $asset): ClientPlant
+    {
+        $plant = $asset->plant;
+        abort_unless($plant && ! $plant->trashed(), 404);
+        $this->authorizePlant($request, $customer, $plant);
+
+        return $plant;
+    }
+
+    protected function authorizeEquipment(Request $request, Customer $customer, InstalledEquipment $equipment): ClientAsset
+    {
+        $asset = $equipment->asset;
+        abort_unless($asset && ! $asset->trashed(), 404);
+        $this->authorizeAsset($request, $customer, $asset);
+
+        return $asset;
+    }
+
+    protected function authorizeService(Request $request, Customer $customer, EquipmentService $service): InstalledEquipment
+    {
+        $equipment = $service->equipment;
+        abort_unless($equipment && ! $equipment->trashed(), 404);
+        $this->authorizeEquipment($request, $customer, $equipment);
+
+        return $equipment;
     }
 }
