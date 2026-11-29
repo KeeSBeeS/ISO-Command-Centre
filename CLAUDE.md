@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-ISO Admin Command Centre (`isoadmin.co.za`): a Laravel 11 / PHP 8.2+ admin platform for HR and operations. It covers employees, departments, roles and permissions, time attendance, leave and calendar, employee documents and compliance, vehicles, fuel, servicing and Cartrack tracking, and customers (clients, with sites, plants, contacts, assets and installed equipment) and oil analysis. The current version is in `VERSION`. `app/Support/PlatformVersion.php` is stale, so don't trust it.
+ISO Admin Command Centre (`isoadmin.co.za`): a Laravel 12 / PHP 8.2+ admin platform for HR and operations. It covers employees, departments, roles and permissions, time attendance, leave and calendar, employee documents and compliance, vehicles, fuel, servicing and Cartrack tracking, and customers (clients, with sites, plants, contacts, assets and installed equipment) and oil analysis. The current version is in `VERSION`. `app/Support/PlatformVersion.php` is stale, so don't trust it.
 
 ## Update workflow (required)
 
@@ -80,6 +80,7 @@ public_html/                 the web folder
 - `DatabaseBackup` dumps MySQL in plain PHP. Restoring uses `iso_restore_backup()` from `tools.php.stub`, the same code `recovery.php` uses. Releases without `app/Updates/Updater.php` (v2.8.5 and older) can't be switched to from the page, only from `recovery.php`.
 - Events are logged to the Laravel log as `platform_update.*` (`UpdateLog`). There is no activity-log table.
 - `tests/Feature/EveryPageTest` opens every GET page as a System Administrator, after running every old `/updates/vX-Y-Z` step, and fails on any 500 or a page without the design system. Run it on MySQL too: `DB_CONNECTION=mysql DB_HOST=127.0.0.1 DB_DATABASE=... DB_USERNAME=... DB_PASSWORD=... php artisan test --filter=EveryPageTest`.
+- Tests that write files use `Tests\Support\UsesTemporaryStorage` (`useTemporaryStorage()` in `setUp()`, `removeTemporaryStorage()` in `tearDown()`). Never `rm -rf storage_path()` in a test: if `setUp()` fails early, that is the real `storage/`. On MySQL, Laravel 12's `Schema::getTables()` lists every database, so pass `schema:`.
 - Tests: `tests/Support/FakeServer` builds a throwaway `ISO_HOME` plus web folder with stand-in releases, and runs the front door, `cron.php`, `recovery.php` and `iso-setup.php` in a separate PHP process. `tests/Support/InstallsIsoSchema` builds the schema through `InstallController`, as `/install` does. `DatabaseBackupTest` needs MySQL (`ISO_TEST_MYSQL_*`), and the release workflow provides it.
 
 ## Responsive design (required)

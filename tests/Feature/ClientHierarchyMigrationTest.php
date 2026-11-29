@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use ReflectionMethod;
 use Tests\Support\InstallsIsoSchema;
+use Tests\Support\UsesTemporaryStorage;
 use Tests\TestCase;
 
 /**
@@ -21,21 +22,19 @@ class ClientHierarchyMigrationTest extends TestCase
 {
     use InstallsIsoSchema;
     use RefreshDatabase;
+    use UsesTemporaryStorage;
 
     private const MIGRATION = 'database/migrations/2026_12_01_000000_add_client_hierarchy.php';
 
     protected function setUp(): void
     {
         parent::setUp();
-        $this->app->useStoragePath(sys_get_temp_dir().'/iso-client-migration-'.bin2hex(random_bytes(4)));
-        foreach (['app', 'framework/cache', 'framework/sessions', 'framework/views', 'logs'] as $dir) {
-            mkdir(storage_path($dir), 0755, true);
-        }
+        $this->useTemporaryStorage();
     }
 
     protected function tearDown(): void
     {
-        exec('rm -rf '.escapeshellarg(storage_path()));
+        $this->removeTemporaryStorage();
         parent::tearDown();
     }
 
@@ -93,7 +92,9 @@ class ClientHierarchyMigrationTest extends TestCase
     private function snapshot(): array
     {
         $out = [];
-        foreach (Schema::getTables() as $table) {
+        // Laravel 12 lists tables of every database on MySQL; only this site's count.
+        $schema = DB::connection()->getDriverName() === 'sqlite' ? 'main' : DB::connection()->getDatabaseName();
+        foreach (Schema::getTables(schema: $schema) as $table) {
             $out['columns'][$table['name']] = array_column(Schema::getColumns($table['name']), 'name');
         }
         foreach (Role::with('permissions')->orderBy('slug')->get() as $role) {

@@ -7,6 +7,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Tests\Support\InstallsIsoSchema;
+use Tests\Support\UsesTemporaryStorage;
 use Tests\TestCase;
 
 /** v3.5.0 migration 2026_12_15_000000 on a v3.4.0 site, and run again. */
@@ -14,6 +15,7 @@ class OilMigrationTest extends TestCase
 {
     use InstallsIsoSchema;
     use RefreshDatabase;
+    use UsesTemporaryStorage;
 
     private const MIGRATION = 'database/migrations/2026_12_15_000000_add_oil_analysis.php';
 
@@ -22,10 +24,7 @@ class OilMigrationTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->app->useStoragePath(sys_get_temp_dir().'/iso-test-'.bin2hex(random_bytes(4)));
-        foreach (['app', 'framework/cache', 'framework/sessions', 'framework/views', 'logs'] as $dir) {
-            mkdir(storage_path($dir), 0755, true);
-        }
+        $this->useTemporaryStorage();
         $this->installIsoSchema();
         foreach (self::TABLES as $table) {
             Schema::dropIfExists($table);
@@ -37,7 +36,7 @@ class OilMigrationTest extends TestCase
 
     protected function tearDown(): void
     {
-        exec('rm -rf '.escapeshellarg(storage_path()));
+        $this->removeTemporaryStorage();
         parent::tearDown();
     }
 
