@@ -35,7 +35,7 @@
                     <td><span class="pill">{{ $document->type_label }}</span></td>
                     <td>{{ $document->has_expiry ? optional($document->expires_at)->format('Y-m-d') : 'No expiry' }}</td>
                     <td><span class="pill {{ in_array($document->expiry_state, ['expired','inactive']) ? 'off' : '' }}">{{ str_replace('-', ' ', ucfirst($document->expiry_state)) }}</span></td>
-                    <td>@if(auth()->user()->hasPermission('employee_documents.view'))<a class="btn" href="{{ route('employee_documents.download', $document) }}">Download</a>@else<span class="muted">No access</span>@endif</td>
+                    <td>@if($document->canBeOpenedBy(auth()->user()))<a class="btn" href="{{ route('employee_documents.download', $document) }}">Download</a>@else<span class="muted">No access</span>@endif</td>
                 </tr>
             @empty
                 <tr><td colspan="5" class="muted">No documents attached to your profile.</td></tr>

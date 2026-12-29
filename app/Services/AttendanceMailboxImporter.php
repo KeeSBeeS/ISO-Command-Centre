@@ -4,6 +4,8 @@ namespace App\Services;
 
 use App\Models\AttendanceImport;
 use Carbon\Carbon;
+use Illuminate\Support\Str;
+use Throwable;
 
 class AttendanceMailboxImporter
 {
@@ -45,29 +47,31 @@ class AttendanceMailboxImporter
         $emails = imap_search($imap, 'UNSEEN') ?: [];
         $imports = [];
         $processedMessages = [];
+        $kept = 0;
 
         foreach ($emails as $messageNumber) {
             $overview = imap_fetch_overview($imap, $messageNumber, 0)[0] ?? null;
             $structure = imap_fetchstructure($imap, $messageNumber);
             $attachments = $this->extractCsvAttachments($imap, $messageNumber, $structure);
 
-            foreach ($attachments as $attachment) {
-                /** @var AttendanceImport $import */
-                $import = $this->csvImporter->importString($attachment['content'], [
-                    'source' => 'email',
-                    'source_identifier' => (string) ($overview->message_id ?? ('msg-' . $messageNumber)),
-                    'filename' => $attachment['filename'],
-                    'received_from' => (string) ($overview->from ?? null),
-                    'received_subject' => isset($overview->subject) ? imap_utf8((string) $overview->subject) : null,
-                    'received_at' => isset($overview->date) ? Carbon::parse($overview->date) : now(),
-                    'imported_by' => null,
-                ]);
-
-                $imports[] = $import;
+            if (empty($attachments)) {
+                continue;
             }
 
-            if (!empty($attachments)) {
+            $result = $this->importAttachments($attachments, [
+                'source' => 'email',
+                'source_identifier' => Str::limit((string) ($overview->message_id ?? ('msg-' . $messageNumber)), 250, ''),
+                'received_from' => Str::limit((string) ($overview->from ?? ''), 250, ''),
+                'received_subject' => isset($overview->subject) ? Str::limit(imap_utf8((string) $overview->subject), 250, '') : null,
+                'received_at' => $this->receivedAt($overview->date ?? null),
+                'imported_by' => null,
+            ]);
+
+            $imports = array_merge($imports, $result['imports']);
+            if ($result['complete']) {
                 $processedMessages[] = $messageNumber;
+            } else {
+                $kept++;
             }
         }
 
@@ -89,9 +93,57 @@ class AttendanceMailboxImporter
 
         return [
             'ok' => true,
-            'message' => count($imports) . ' CSV attachment(s) imported from mailbox.',
+            'message' => count($imports) . ' CSV attachment(s) read from the mailbox.'
+                . ($kept > 0 ? ' ' . $kept . ' email(s) were kept in the mailbox because not every row could be imported. See Import History.' : ''),
             'imports' => $imports,
+            'kept' => $kept,
         ];
+    }
+
+    /**
+     * Imports one email's CSV files. "complete" is only true when every file
+     * was read and every row matched an employee: only then may the email be
+     * deleted, because it is the only copy of the rows that were skipped.
+     *
+     * @param  array<int, array{filename: string, content: string}>  $attachments
+     * @return array{imports: array<int, AttendanceImport>, complete: bool}
+     */
+    public function importAttachments(array $attachments, array $meta): array
+    {
+        $imports = [];
+        $complete = $attachments !== [];
+
+        foreach ($attachments as $attachment) {
+            $fileMeta = $meta + ['filename' => $attachment['filename']];
+
+            try {
+                $import = $this->csvImporter->importString($attachment['content'], $fileMeta);
+            } catch (Throwable $e) {
+                // One unreadable file must not stop the other emails.
+                report($e);
+                $import = AttendanceImport::create($fileMeta + [
+                    'status' => 'failed',
+                    'notes' => 'The file could not be imported because of an unexpected error. The details are in the site log.',
+                ]);
+            }
+
+            if (!$import->isComplete()) {
+                $complete = false;
+                $import->update(['notes' => trim($import->notes . ' ' . AttendanceImport::EMAIL_KEPT)]);
+            }
+            $imports[] = $import;
+        }
+
+        return ['imports' => $imports, 'complete' => $complete];
+    }
+
+    private function receivedAt(?string $date): Carbon
+    {
+        try {
+            return $date ? Carbon::parse($date) : now();
+        } catch (Throwable) {
+            return now();
+        }
     }
 
     private function mailboxString(): string

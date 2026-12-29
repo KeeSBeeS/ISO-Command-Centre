@@ -16,6 +16,9 @@ class EmployeeDocument extends Model
         'other' => 'Other',
     ];
 
+    /** Only people with employee_documents.view_sensitive may open these. */
+    public const SENSITIVE_TYPES = ['medical', 'sick_note', 'warning'];
+
     protected $fillable = [
         'user_id',
         'uploaded_by',
@@ -89,6 +92,17 @@ class EmployeeDocument extends Model
         }
 
         return 'valid';
+    }
+
+    public function isSensitive(): bool
+    {
+        return in_array($this->document_type, self::SENSITIVE_TYPES, true);
+    }
+
+    public function canBeOpenedBy(User $user): bool
+    {
+        return $user->hasPermission('employee_documents.view')
+            && (! $this->isSensitive() || $user->hasPermission('employee_documents.view_sensitive'));
     }
 
     public function scopeActive($query)

@@ -435,7 +435,7 @@ Route::middleware([EnsureInstalled::class])->group(function () {
             ->middleware(CheckPermission::class . ':attendance.import')
             ->name('attendance.email.fetch');
         Route::get('/attendance/imports', [AttendanceController::class, 'imports'])
-            ->middleware(CheckPermission::class . ':attendance.view')
+            ->middleware(CheckPermission::class . ':attendance.view_all')
             ->name('attendance.imports');
         Route::get('/attendance/{attendanceDay}', [AttendanceController::class, 'show'])
             ->middleware(CheckPermission::class . ':attendance.view')

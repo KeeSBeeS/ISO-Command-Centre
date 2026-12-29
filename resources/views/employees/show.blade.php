@@ -30,14 +30,14 @@
     </div>
 </div>
 <div style="height:14px"></div>
-@if(isset($lateAttendanceStats) && auth()->user()->hasPermission('attendance.late.view'))
+@if(isset($lateAttendanceStats) && auth()->user()->hasPermission('attendance.late.view') && auth()->user()->canViewAttendanceOf($employee))
 <div class="card">
     <div class="actions" style="justify-content:space-between">
         <div>
             <h2 style="margin-bottom:6px">Late Attendance Tracking</h2>
             <p class="muted">Clock-ins after 09:00 are tracked per employee. Public holidays are excluded because the company is closed.</p>
         </div>
-        @if(auth()->user()->hasPermission('attendance.view'))<a class="btn" href="{{ route('attendance.index', ['search' => $employee->name, 'late_only' => 1]) }}">Open Late Records</a>@endif
+        @if(auth()->user()->hasPermission('attendance.view'))<a class="btn" href="{{ route('attendance.index', ['employee_id' => $employee->id, 'late_only' => 1]) }}">Open Late Records</a>@endif
     </div>
     <div class="grid cols-4" style="margin-top:12px">
         <div class="card metric"><span>Last 30 Days</span><strong>{{ $lateAttendanceStats['last_30_days'] }}</strong></div>
@@ -54,7 +54,7 @@
                         <td>{{ optional($lateDay->start_time)->format('H:i:s') }}</td>
                         <td>{{ $lateDay->late_label }}</td>
                         <td>{{ optional($lateDay->end_time)->format('H:i:s') ?? '-' }}</td>
-                        <td>@if(auth()->user()->hasPermission('attendance.view'))<a class="btn" href="{{ route('attendance.show', $lateDay) }}">View</a>@endif</td>
+                        <td>@if(auth()->user()->hasPermission('attendance.view'))<a class="btn" href="{{ route('attendance.show', [$employee->attendanceRouteKey(), 'date_from' => optional($lateDay->attendance_date)->toDateString(), 'date_to' => optional($lateDay->attendance_date)->toDateString()]) }}">View</a>@endif</td>
                     </tr>
                 @empty
                     <tr><td colspan="5" class="muted">No late clock-ins recorded.</td></tr>
@@ -95,8 +95,8 @@
                     <tr>
                         <td>
                             <strong>{{ $document->title }}</strong><br>
-                            <span class="muted small">{{ $document->original_filename }} · {{ $document->file_size_label }}</span>
-                            @if($document->notes)<br><span class="muted small">{{ $document->notes }}</span>@endif
+                            <span class="muted small">{{ $document->canBeOpenedBy(auth()->user()) ? $document->original_filename.' · ' : '' }}{{ $document->file_size_label }}</span>
+                            @if($document->notes && $document->canBeOpenedBy(auth()->user()))<br><span class="muted small">{{ $document->notes }}</span>@endif
                         </td>
                         <td><span class="pill">{{ $document->type_label }}</span></td>
                         <td>{{ $document->has_expiry ? optional($document->expires_at)->format('Y-m-d') : 'No expiry' }}</td>
@@ -111,7 +111,11 @@
                         <td><span class="pill {{ in_array($document->expiry_state, ['expired','inactive']) ? 'off' : '' }}">{{ str_replace('-', ' ', ucfirst($document->expiry_state)) }}</span></td>
                         <td>
                             <div class="actions">
-                                <a class="btn" href="{{ route('employee_documents.download', $document) }}">Download</a>
+                                @if($document->canBeOpenedBy(auth()->user()))
+                                    <a class="btn" href="{{ route('employee_documents.download', $document) }}">Download</a>
+                                @else
+                                    <span class="muted small">Administrator only</span>
+                                @endif
                                 @if($document->status === 'active' && auth()->user()->hasPermission('employee_documents.manage'))
                                     <form method="post" action="{{ route('employee_documents.inactive', $document) }}" onsubmit="return confirm('Mark this document as inactive?')">
                                         @csrf @method('PATCH')

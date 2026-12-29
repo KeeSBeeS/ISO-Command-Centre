@@ -4,7 +4,7 @@
 @section('content')
 <div class="card">
     <h2>{{ $employee->name }}</h2>
-    <p class="muted">Upload medicals, sick notes, warnings, certificates, company policies or other employee profile documents.</p>
+    <p class="muted">Upload medicals, sick notes, warnings, certificates, company policies or other employee profile documents. Files are stored encrypted, and only the System Administrator can open medical documents, sick notes and warnings.</p>
 
     <form method="post" action="{{ route('employee_documents.store', $employee) }}" enctype="multipart/form-data">
         @csrf

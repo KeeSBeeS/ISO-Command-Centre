@@ -4,7 +4,7 @@
 @section('content')
 <div class="actions" style="margin-bottom:14px">
     <a class="btn" href="{{ route('attendance.index') }}">Back to Attendance Dashboard</a>
-    <a class="btn" href="{{ route('attendance.imports') }}">Import History</a>
+    @if($canViewAll)<a class="btn" href="{{ route('attendance.imports') }}">Import History</a>@endif
 </div>
 
 <div class="card employee-attendance-hero">

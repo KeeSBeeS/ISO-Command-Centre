@@ -5,7 +5,7 @@
 <div class="grid cols-2">
     <div class="card">
         <h2>Attendance Email Import</h2>
-        <p class="muted">Imports CSV attachments from the attendance mailbox and deletes processed source emails if configured.</p>
+        <p class="muted">Imports CSV attachments from the attendance mailbox and deletes an email once every row in it was imported, if configured. Emails with failed or unmatched rows are kept.</p>
         <p><strong>Status:</strong> <span class="pill {{ $attendanceRouteReady && $attendanceKeyConfigured ? '' : 'off' }}">{{ $attendanceRouteReady && $attendanceKeyConfigured ? 'Ready' : 'Needs setup' }}</span></p>
         @if($attendanceCronUrl)
             <label>Cron URL</label><input type="text" readonly value="{{ $attendanceCronUrl }}" onclick="this.select()">

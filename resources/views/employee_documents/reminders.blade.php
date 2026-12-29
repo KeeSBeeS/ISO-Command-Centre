@@ -8,7 +8,7 @@
             <h2 style="margin-bottom:6px">Documents Needing Attention</h2>
             <p class="muted">Expiry reminders are calculated from each document expiry date minus the selected advance reminder time.</p>
         </div>
-        <a class="btn" href="{{ route('employees.index') }}">Employees</a>
+        @if(auth()->user()->hasPermission('employees.view'))<a class="btn" href="{{ route('employees.index') }}">Employees</a>@endif
     </div>
     <div class="actions" style="margin-top:12px">
         <a class="btn {{ $filter === 'due' ? 'primary' : '' }}" href="{{ route('employee_documents.reminders', ['filter' => 'due']) }}">Due Now</a>
@@ -41,7 +41,7 @@
                         </td>
                         <td>
                             <strong>{{ $document->title }}</strong><br>
-                            <span class="muted small">{{ $document->original_filename }}</span>
+                            <span class="muted small">{{ $document->canBeOpenedBy(auth()->user()) ? $document->original_filename : '' }}</span>
                         </td>
                         <td><span class="pill">{{ $document->type_label }}</span></td>
                         <td>{{ optional($document->expires_at)->format('Y-m-d') ?? 'No expiry' }}</td>
@@ -55,8 +55,12 @@
                         </td>
                         <td>
                             <div class="actions">
-                                <a class="btn" href="{{ route('employee_documents.download', $document) }}">Download</a>
-                                @if($document->employee)
+                                @if($document->canBeOpenedBy(auth()->user()))
+                                    <a class="btn" href="{{ route('employee_documents.download', $document) }}">Download</a>
+                                @else
+                                    <span class="muted small">Administrator only</span>
+                                @endif
+                                @if($document->employee && auth()->user()->hasPermission('employees.view'))
                                     <a class="btn" href="{{ route('employees.show', $document->employee) }}">Profile</a>
                                 @endif
                                 @if($document->status === 'active' && auth()->user()->hasPermission('employee_documents.manage'))
