@@ -180,6 +180,7 @@ class CalendarController extends Controller
 
         if (Schema::hasTable('attendance_days') && Schema::hasColumn('attendance_days', 'is_late') && $user->hasAnyPermission(['attendance.view', 'attendance.late.view'])) {
             $attendanceDays = AttendanceDay::with('user')
+                ->when(!$user->hasPermission('attendance.view_all'), fn ($query) => $query->where('user_id', $user->id))
                 ->whereBetween('attendance_date', [$gridStart->toDateString(), $gridEnd->toDateString()])
                 ->where(function ($query) {
                     $query->where('is_late', true)
@@ -199,7 +200,9 @@ class CalendarController extends Controller
                     'title' => $attendanceDay->is_late ? 'Late clock-in' : 'Attendance check',
                     'subtitle' => optional($attendanceDay->user)->name . ' · ' . ($isSinglePunch ? 'single punch / no checkout' : $attendanceDay->late_label),
                     'status' => $attendanceDay->is_late ? 'late' : 'warning',
-                    'url' => route('attendance.show', $attendanceDay),
+                    'url' => $attendanceDay->user && $user->hasPermission('attendance.view')
+                        ? route('attendance.show', [$attendanceDay->user->attendanceRouteKey(), 'date_from' => $attendanceDay->attendance_date->toDateString(), 'date_to' => $attendanceDay->attendance_date->toDateString()])
+                        : null,
                 ]);
             }
         }

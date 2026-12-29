@@ -29,6 +29,6 @@ class CronJobController extends Controller
             return back()->withErrors(['attendance_email_import' => $result['message']]);
         }
 
-        return back()->with('success', $result['message']);
+        return back()->with(empty($result['kept']) ? 'success' : 'warning', $result['message']);
     }
 }

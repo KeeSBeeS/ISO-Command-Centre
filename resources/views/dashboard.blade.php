@@ -5,16 +5,16 @@
 @php
     $user = auth()->user();
     $widgetMeta = [
-        'company_summary' => ['icon' => 'employees', 'tone' => '', 'title' => 'Company', 'route' => 'employees.index'],
+        'company_summary' => ['icon' => 'employees', 'tone' => '', 'title' => 'Company', 'route' => 'employees.index', 'permission' => 'employees.view'],
         'quick_actions' => ['icon' => 'arrow-right', 'tone' => '', 'title' => 'Quick actions', 'route' => null],
-        'leave_calendar' => ['icon' => 'leave', 'tone' => 'warn', 'title' => 'Leave', 'route' => 'leave.index'],
-        'attendance_today' => ['icon' => 'attendance', 'tone' => '', 'title' => "Today's attendance", 'route' => 'attendance.index'],
-        'employee_documents' => ['icon' => 'documents', 'tone' => 'info', 'title' => 'Employee documents', 'route' => 'employee_documents.reminders'],
-        'vehicles' => ['icon' => 'vehicles', 'tone' => '', 'title' => 'Vehicles', 'route' => 'vehicles.index'],
-        'fuel_this_month' => ['icon' => 'fuel', 'tone' => '', 'title' => 'Fuel this month', 'route' => 'vehicles.fuel.select'],
-        'vehicle_reminders' => ['icon' => 'documents', 'tone' => 'warn', 'title' => 'Vehicle documents', 'route' => 'vehicles.reminders'],
-        'vehicle_service_reminders' => ['icon' => 'settings', 'tone' => 'warn', 'title' => 'Vehicle services', 'route' => 'vehicles.service_reminders'],
-        'access_model' => ['icon' => 'permissions', 'tone' => '', 'title' => 'Access model', 'route' => 'roles.index'],
+        'leave_calendar' => ['icon' => 'leave', 'tone' => 'warn', 'title' => 'Leave', 'route' => 'leave.index', 'permission' => 'leave.view'],
+        'attendance_today' => ['icon' => 'attendance', 'tone' => '', 'title' => "Today's attendance", 'route' => 'attendance.index', 'permission' => 'attendance.view'],
+        'employee_documents' => ['icon' => 'documents', 'tone' => 'info', 'title' => 'Employee documents', 'route' => 'employee_documents.reminders', 'permission' => 'employee_documents.view'],
+        'vehicles' => ['icon' => 'vehicles', 'tone' => '', 'title' => 'Vehicles', 'route' => 'vehicles.index', 'permission' => 'vehicle.view'],
+        'fuel_this_month' => ['icon' => 'fuel', 'tone' => '', 'title' => 'Fuel this month', 'route' => 'vehicles.fuel.select', 'permission' => 'vehicle.fuel.manage'],
+        'vehicle_reminders' => ['icon' => 'documents', 'tone' => 'warn', 'title' => 'Vehicle documents', 'route' => 'vehicles.reminders', 'permission' => 'vehicle.reminders.view'],
+        'vehicle_service_reminders' => ['icon' => 'settings', 'tone' => 'warn', 'title' => 'Vehicle services', 'route' => 'vehicles.service_reminders', 'permission' => 'vehicle.service.reminders.view'],
+        'access_model' => ['icon' => 'permissions', 'tone' => '', 'title' => 'Access model', 'route' => 'roles.index', 'permission' => 'roles.view'],
     ];
     $quickIcons = [
         'add_employee' => 'plus', 'permission_matrix' => 'permissions', 'customers' => 'customers', 'leave' => 'leave',
@@ -33,7 +33,7 @@
         ['show' => $documentsReady && $user->hasPermission('employee_documents.view') && $expiringDocumentCount > 0, 'tone' => 'info', 'icon' => 'documents',
             'title' => trans_choice(':count document reminder due|:count document reminders due', $expiringDocumentCount), 'detail' => 'Expiring soon', 'route' => 'employee_documents.reminders'],
         ['show' => $attendanceReady && $user->hasPermission('attendance.view') && $todaySingleRecordCount > 0, 'tone' => 'warn', 'icon' => 'attendance',
-            'title' => trans_choice(':count single clock-in today|:count single clock-ins today', $todaySingleRecordCount), 'detail' => 'Check-out still missing', 'route' => 'attendance.index'],
+            'title' => $user->hasPermission('attendance.view_all') ? trans_choice(':count single clock-in today|:count single clock-ins today', $todaySingleRecordCount) : 'One clock-in for you today', 'detail' => 'Check-out still missing', 'route' => 'attendance.index'],
         ['show' => $vehicleServiceReady && $user->hasPermission('vehicle.service.reminders.view') && $vehicleServiceReminderCount > 0, 'tone' => 'warn', 'icon' => 'vehicles',
             'title' => trans_choice(':count vehicle service due|:count vehicle services due', $vehicleServiceReminderCount), 'detail' => 'Due soon or overdue', 'route' => 'vehicles.service_reminders'],
         ['show' => $vehicleDocumentsReady && $user->hasPermission('vehicle.reminders.view') && $vehicleDocumentReminderCount > 0, 'tone' => 'info', 'icon' => 'documents',
@@ -79,7 +79,8 @@
 @foreach($dashboardWidgets as $widget)
     @php
         $meta = $widgetMeta[$widget['key']] ?? ['icon' => 'dashboard', 'tone' => '', 'title' => $widget['title'] ?? $widget['key'], 'route' => null];
-        $open = $link($meta['route']);
+        // Only link to pages this person may open.
+        $open = $user->hasPermission($meta['permission'] ?? '') ? $link($meta['route']) : null;
         $size = $widget['size'];
     @endphp
     <section class="card dash-widget {{ $size }}" data-widget="{{ $widget['key'] }}" aria-label="{{ $meta['title'] }}">
@@ -129,7 +130,11 @@
                 @break
 
             @case('attendance_today')
-                <div class="dash-figure">{{ $todayAttendanceCount }} <span>clocked in today</span></div>
+                @if($user->hasPermission('attendance.view_all'))
+                    <div class="dash-figure">{{ $todayAttendanceCount }} <span>clocked in today</span></div>
+                @else
+                    <div class="dash-figure">{{ $todayAttendanceCount ? 'In' : '—' }} <span>{{ $todayAttendanceCount ? 'you clocked in today' : 'no clock-in for you yet today' }}</span></div>
+                @endif
                 @if(($todayAttendanceRows ?? collect())->count() && $size !== 'small')
                     <div class="table-wrap dash-detail-table">
                         <table>

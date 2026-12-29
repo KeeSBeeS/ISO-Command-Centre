@@ -102,7 +102,7 @@ Decisions (28 Nov 2026):
 - ✅ Trends per sample point, the change since the previous reading, and the Oil analysis overview.
 - ✅ Permissions `oil.view/create/review/delete/settings`.
 
-### v3.7.0: Claude reading ⬜ (was planned as v3.6.0; moved for the Laravel 12 upgrade)
+### v3.8.0: Claude reading ⬜ (moved for the Laravel 12 upgrade, then for the December 2026 audit fixes)
 
 - ⬜ Upload a lab report PDF or photo; Claude Opus 5.5 extracts the values with structured outputs, using the oil platform's extraction rules, including older columns on the same report.
 - ⬜ Side-by-side check of the extracted values against the original before rating.
@@ -114,6 +114,9 @@ Decisions (28 Nov 2026):
 ## Maintenance ⬜
 
 - ✅ **v3.5.1, dependency security updates.** All libraries updated within the existing version rules (Laravel 11.57.2). `composer audit` went from 46 advisories to 5.
+- ✅ **v3.6.1, privacy and security** (from the December 2026 audit): own attendance only, sensitive documents for the System Administrator only, encrypted uploads, safe attendance emails, library updates.
+- ⬜ **v3.6.2, attendance, leave and settings**: one late rule (a clock-in after 06:15 is late, from now on only), Directors approve managers' leave, only working days count, no overlapping requests, a public holidays page, South African time, System Settings that work, a connection check page, and encrypting the document files uploaded before v3.6.1.
+- ⬜ **v3.7.0, overtime and leave balances**: rebuilt on the current clients, sites and leave requests. This replaces the November decision not to restore them.
 - ✅ **v3.6.0, Laravel 12 upgrade** (Laravel 12.74.0). `composer audit` shows 0 advisories. The tests were made safe so they can never delete the real `storage/` folder. A real v3.5.1 → v3.6.0 update was run end to end through the Update Manager.
 
 ---
@@ -121,6 +124,7 @@ Decisions (28 Nov 2026):
 ## Change log of this roadmap
 
 - 2026-11-28: First version, written after the Phase 1 audit.
+- 2026-12-29: v3.6.1 built and tested. Added v3.6.2 and v3.7.0; Claude reading moves to v3.8.0.
 - 2026-11-30: v3.6.0 Laravel 12 upgrade built and tested; Claude reading moves to v3.7.0.
 - 2026-11-29: v3.5.1 dependency security updates built and tested; Laravel 12 upgrade added.
 - 2026-11-28: v3.5.0 (Phase 4 core) built and tested. Added the dependency security item.

@@ -23,11 +23,17 @@ class AttendanceController extends Controller
         }
 
         $timing = $this->attendanceTiming();
-        $selectedEmployee = $request->filled('employee_id')
-            ? User::query()->find($request->integer('employee_id'))
-            : null;
+        // Without attendance.view_all the page only ever shows the person's own days.
+        $canViewAll = $request->user()->hasPermission('attendance.view_all');
+        $selectedEmployee = match (true) {
+            !$canViewAll => $request->user(),
+            $request->filled('employee_id') => User::query()->find($request->integer('employee_id')),
+            default => null,
+        };
 
-        $latestAttendanceDate = AttendanceDay::query()->max('attendance_date');
+        $latestAttendanceDate = AttendanceDay::query()
+            ->when(!$canViewAll, fn ($query) => $query->where('user_id', $request->user()->id))
+            ->max('attendance_date');
         $employeeMinDate = $selectedEmployee
             ? AttendanceDay::query()->where('user_id', $selectedEmployee->id)->min('attendance_date')
             : null;
@@ -54,7 +60,7 @@ class AttendanceController extends Controller
             ->with(['user.roles', 'user.departments'])
             ->whereBetween('attendance_date', [$dateFrom, $dateTo])
             ->when($selectedEmployee, fn ($query) => $query->where('user_id', $selectedEmployee->id))
-            ->when($request->filled('search'), function ($query) use ($request) {
+            ->when($canViewAll && $request->filled('search'), function ($query) use ($request) {
                 $search = $request->string('search');
                 $query->whereHas('user', function ($userQuery) use ($search) {
                     $userQuery->where('name', 'like', "%{$search}%")
@@ -88,6 +94,7 @@ class AttendanceController extends Controller
         };
 
         return view('attendance.index', [
+            'canViewAll' => $canViewAll,
             'days' => $days,
             'dateFrom' => $dateFrom,
             'dateTo' => $dateTo,
@@ -114,8 +121,8 @@ class AttendanceController extends Controller
             return redirect()->route('updates.v1_1');
         }
 
-        $employee = $this->resolveAttendanceEmployee($attendanceDay);
-        abort_unless($employee, 404, 'Employee attendance records not found.');
+        $employee = $this->resolveAttendanceEmployee($attendanceDay, $request->user());
+        abort_unless($employee && $request->user()->canViewAttendanceOf($employee), 404, 'Employee attendance records not found.');
 
         $timing = $this->attendanceTiming();
 
@@ -210,7 +217,8 @@ class AttendanceController extends Controller
 
         return view('attendance.show', [
             'employee' => $employee,
-            'employeeCode' => $this->attendanceEmployeeRouteValue($employee),
+            'canViewAll' => $request->user()->hasPermission('attendance.view_all'),
+            'employeeCode' => $employee->attendanceRouteKey(),
             'rawRecords' => $rawRecords,
             'dailySummaries' => $dailySummaries,
             'punchHistory' => $punchHistory,
@@ -262,7 +270,7 @@ class AttendanceController extends Controller
             'received_at' => now(),
         ]);
 
-        return redirect()->route('attendance.imports')->with('success', $this->summaryMessage($import));
+        return $this->afterImport($request)->with('success', $this->summaryMessage($import));
     }
 
 
@@ -295,10 +303,10 @@ class AttendanceController extends Controller
             'received_subject' => $data['import_note'] ?? 'Director manual CSV upload',
         ]);
 
-        return redirect()->route('attendance.imports')->with('success', 'Director manual CSV upload completed. ' . $this->summaryMessage($import));
+        return $this->afterImport($request)->with('success', 'Director manual CSV upload completed. ' . $this->summaryMessage($import));
     }
 
-    public function fetchEmail(AttendanceMailboxImporter $mailboxImporter)
+    public function fetchEmail(Request $request, AttendanceMailboxImporter $mailboxImporter)
     {
         if (!$this->attendanceInstalled()) {
             return redirect()->route('updates.v1_1');
@@ -310,7 +318,7 @@ class AttendanceController extends Controller
             return back()->withErrors(['email_import' => $result['message']]);
         }
 
-        return redirect()->route('attendance.imports')->with('success', $result['message']);
+        return $this->afterImport($request)->with(empty($result['kept']) ? 'success' : 'warning', $result['message']);
     }
 
     public function fetchEmailByKey(string $key, AttendanceMailboxImporter $mailboxImporter)
@@ -337,7 +345,14 @@ class AttendanceController extends Controller
 
         return view('attendance.imports', [
             'imports' => AttendanceImport::with('importer')->latest()->paginate(25),
+            'needsAttention' => AttendanceImport::needingAttention(),
         ]);
+    }
+
+    /** Import history lists everyone's files, so it needs attendance.view_all. */
+    private function afterImport(Request $request)
+    {
+        return redirect()->route($request->user()->hasPermission('attendance.view_all') ? 'attendance.imports' : 'attendance.upload');
     }
 
     private function employeeAttendanceSummary(int $userId, string $dateFrom, string $dateTo, int $startMinutes, int $closeMinutes): array
@@ -397,32 +412,41 @@ class AttendanceController extends Controller
         ];
     }
 
-    private function resolveAttendanceEmployee(string $identifier): ?User
+    /**
+     * Finds the employee an /attendance/{employee} address means: "id-5",
+     * an employee code, attendance name, email address, or (older links) a
+     * bare user id. Codes win over ids, and the viewer over anyone else.
+     */
+    private function resolveAttendanceEmployee(string $identifier, User $viewer): ?User
     {
         $identifier = trim(urldecode($identifier));
+        if (preg_match('/^id-(\d+)$/', $identifier, $match)) {
+            return User::query()->find((int) $match[1]);
+        }
+
         $candidates = $this->employeeCodeCandidates($identifier);
+        $lookups = [];
+        foreach (['employee_code', 'attendance_employee_code'] as $column) {
+            if (Schema::hasColumn('users', $column)) {
+                $lookups[] = fn () => User::query()->whereIn($column, $candidates);
+            }
+        }
+        if (Schema::hasColumn('users', 'attendance_name')) {
+            $lookups[] = fn () => User::query()->where('attendance_name', $identifier);
+        }
+        $lookups[] = fn () => User::query()->where('email', $identifier);
+        if (ctype_digit($identifier)) {
+            $lookups[] = fn () => User::query()->whereKey((int) $identifier);
+        }
 
-        return User::query()
-            ->where(function ($query) use ($identifier, $candidates) {
-                if (Schema::hasColumn('users', 'employee_code')) {
-                    $query->whereIn('employee_code', $candidates);
-                }
+        foreach ($lookups as $lookup) {
+            $matches = $lookup()->get();
+            if ($matches->isNotEmpty()) {
+                return $matches->firstWhere('id', $viewer->id) ?? $matches->first();
+            }
+        }
 
-                if (Schema::hasColumn('users', 'attendance_employee_code')) {
-                    $query->orWhereIn('attendance_employee_code', $candidates);
-                }
-
-                if (Schema::hasColumn('users', 'attendance_name')) {
-                    $query->orWhere('attendance_name', $identifier);
-                }
-
-                $query->orWhere('email', $identifier);
-
-                if (is_numeric($identifier)) {
-                    $query->orWhere('id', (int) $identifier);
-                }
-            })
-            ->first();
+        return null;
     }
 
     private function employeeCodeCandidates(string $identifier): array
@@ -445,11 +469,6 @@ class AttendanceController extends Controller
         }
 
         return array_values(array_unique(array_filter($candidates, fn ($value) => $value !== '')));
-    }
-
-    private function attendanceEmployeeRouteValue(User $user): string
-    {
-        return (string) ($user->employee_code ?: $user->id);
     }
 
     private function normaliseTime(?string $value, string $default): string

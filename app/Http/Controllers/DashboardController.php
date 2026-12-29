@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Models\Vehicle;
 use App\Models\VehicleDocument;
 use App\Models\VehicleFuelUp;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
@@ -31,7 +32,7 @@ class DashboardController extends Controller
 
         // Today's clock-ins, shown in the attendance widget when it is medium or large.
         $todayAttendanceRows = $metrics['attendanceReady'] && $user->hasPermission('attendance.view')
-            ? AttendanceDay::with('user:id,name')
+            ? $this->visibleAttendance($user)->with('user:id,name')
                 ->whereDate('attendance_date', now()->toDateString())
                 ->orderByDesc('is_late')->orderBy('start_time')
                 ->limit(8)->get()
@@ -131,7 +132,7 @@ class DashboardController extends Controller
         return redirect()->route('dashboard')->with('success', 'Quick Actions shortcuts saved.');
     }
 
-    private function metrics(?User $viewer = null): array
+    private function metrics(User $viewer): array
     {
         $attendanceReady = Schema::hasTable('attendance_days');
         $documentsReady = Schema::hasTable('employee_documents');
@@ -154,8 +155,8 @@ class DashboardController extends Controller
             'departmentCount' => Department::count(),
             'roleCount' => Role::count(),
             'attendanceReady' => $attendanceReady,
-            'todayAttendanceCount' => $attendanceReady ? AttendanceDay::whereDate('attendance_date', now()->toDateString())->count() : 0,
-            'todaySingleRecordCount' => $attendanceReady ? AttendanceDay::whereDate('attendance_date', now()->toDateString())->where('record_count', '<=', 1)->count() : 0,
+            'todayAttendanceCount' => $attendanceReady ? $this->visibleAttendance($viewer)->whereDate('attendance_date', now()->toDateString())->count() : 0,
+            'todaySingleRecordCount' => $attendanceReady ? $this->visibleAttendance($viewer)->whereDate('attendance_date', now()->toDateString())->where('record_count', '<=', 1)->count() : 0,
             'latestAttendanceImport' => Schema::hasTable('attendance_imports') ? AttendanceImport::latest()->first() : null,
             'documentsReady' => $documentsReady,
             'activeDocumentCount' => $documentsReady ? EmployeeDocument::where('status', 'active')->count() : 0,
@@ -173,9 +174,16 @@ class DashboardController extends Controller
             'vehicleServiceReady' => $vehicleServiceReady,
             'vehicleServiceReminderCount' => $vehicleServiceReminderCount,
             'leaveReady' => $leaveReady,
-            'pendingLeaveCount' => $leaveReady ? LeaveRequest::query()->when($viewer, fn ($query) => $query->visibleTo($viewer))->where('status', 'pending')->count() : 0,
-            'approvedLeaveThisMonth' => $leaveReady ? LeaveRequest::query()->when($viewer, fn ($query) => $query->visibleTo($viewer))->where('status', 'approved')->whereDate('start_date', '>=', now()->startOfMonth()->toDateString())->whereDate('start_date', '<=', now()->endOfMonth()->toDateString())->count() : 0,
+            'pendingLeaveCount' => $leaveReady ? LeaveRequest::query()->visibleTo($viewer)->where('status', 'pending')->count() : 0,
+            'approvedLeaveThisMonth' => $leaveReady ? LeaveRequest::query()->visibleTo($viewer)->where('status', 'approved')->whereDate('start_date', '>=', now()->startOfMonth()->toDateString())->whereDate('start_date', '<=', now()->endOfMonth()->toDateString())->count() : 0,
         ];
+    }
+
+    /** Everyone's attendance with attendance.view_all, otherwise only the person's own. */
+    private function visibleAttendance(User $viewer): Builder
+    {
+        return AttendanceDay::query()
+            ->when(!$viewer->hasPermission('attendance.view_all'), fn ($query) => $query->where('user_id', $viewer->id));
     }
 
     private function availableWidgets(User $user, array $metrics): array

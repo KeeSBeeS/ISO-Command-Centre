@@ -4,11 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\EmployeeDocument;
 use App\Models\User;
+use App\Services\EncryptedAttachmentStorage;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Str;
 
 class EmployeeDocumentController extends Controller
 {
@@ -20,7 +19,7 @@ class EmployeeDocumentController extends Controller
         ]);
     }
 
-    public function store(Request $request, User $employee)
+    public function store(Request $request, User $employee, EncryptedAttachmentStorage $storage)
     {
         $data = $request->validate([
             'document_type' => ['required', 'string', 'in:' . implode(',', array_keys(EmployeeDocument::TYPES))],
@@ -42,10 +41,7 @@ class EmployeeDocumentController extends Controller
             $reminderDate = Carbon::parse($expiresAt)->subDays($remindDays)->toDateString();
         }
 
-        $safeName = Str::slug(pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME));
-        $extension = strtolower($file->getClientOriginalExtension() ?: 'file');
-        $storedName = now()->format('YmdHis') . '-' . Str::random(8) . '-' . ($safeName ?: 'document') . '.' . $extension;
-        $path = $file->storeAs('employee-documents/' . $employee->id, $storedName);
+        $path = $storage->store($file, 'employee-documents/' . $employee->id);
 
         EmployeeDocument::create([
             'user_id' => $employee->id,
@@ -67,13 +63,11 @@ class EmployeeDocumentController extends Controller
         return redirect()->route('employees.show', $employee)->with('success', 'Employee document uploaded.');
     }
 
-    public function download(EmployeeDocument $document)
+    public function download(Request $request, EmployeeDocument $document, EncryptedAttachmentStorage $storage)
     {
-        if (!Storage::exists($document->file_path)) {
-            abort(404, 'Document file not found.');
-        }
+        abort_unless($document->canBeOpenedBy($request->user()), 403, 'Only the System Administrator can open medical documents, sick notes and warnings.');
 
-        return Storage::download($document->file_path, $document->original_filename);
+        return $storage->download($document);
     }
 
     public function markInactive(Request $request, EmployeeDocument $document)

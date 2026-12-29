@@ -11,12 +11,11 @@ use App\Models\VehicleDocument;
 use App\Models\VehicleFuelUp;
 use App\Models\VehicleServiceRecord;
 use App\Models\VehicleTrackingSnapshot;
+use App\Services\EncryptedAttachmentStorage;
 use App\Services\VehicleFuelCsvImporter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Schema;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 
 class VehicleController extends Controller
 {
@@ -428,7 +427,7 @@ class VehicleController extends Controller
         ]);
     }
 
-    public function documentStore(Request $request, Vehicle $vehicle)
+    public function documentStore(Request $request, Vehicle $vehicle, EncryptedAttachmentStorage $storage)
     {
         $data = $request->validate([
             'document_type' => ['required', 'string', 'in:' . implode(',', array_keys(VehicleDocument::TYPES))],
@@ -446,10 +445,7 @@ class VehicleController extends Controller
         $remindDays = $hasExpiry ? (int) ($data['remind_days_before'] ?? 30) : null;
         $reminderDate = ($hasExpiry && $expiresAt) ? Carbon::parse($expiresAt)->subDays($remindDays)->toDateString() : null;
 
-        $safeName = Str::slug(pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME));
-        $extension = strtolower($file->getClientOriginalExtension() ?: 'file');
-        $storedName = now()->format('YmdHis') . '-' . Str::random(8) . '-' . ($safeName ?: 'vehicle-document') . '.' . $extension;
-        $path = $file->storeAs('vehicle-documents/' . $vehicle->id, $storedName);
+        $path = $storage->store($file, 'vehicle-documents/' . $vehicle->id);
 
         VehicleDocument::create([
             'vehicle_id' => $vehicle->id,
@@ -471,13 +467,9 @@ class VehicleController extends Controller
         return redirect()->route('vehicles.show', $vehicle)->with('success', 'Vehicle document uploaded.');
     }
 
-    public function documentDownload(VehicleDocument $document)
+    public function documentDownload(VehicleDocument $document, EncryptedAttachmentStorage $storage)
     {
-        if (!Storage::exists($document->file_path)) {
-            abort(404, 'Vehicle document file not found.');
-        }
-
-        return Storage::download($document->file_path, $document->original_filename);
+        return $storage->download($document);
     }
 
     public function documentInactive(VehicleDocument $document)

@@ -145,6 +145,21 @@ class User extends Authenticatable
         return false;
     }
 
+    /** Without attendance.view_all, people only see their own attendance. */
+    public function canViewAttendanceOf(?User $employee): bool
+    {
+        return ($employee && $employee->is($this)) || $this->hasPermission('attendance.view_all');
+    }
+
+    /**
+     * How /attendance/{employee} addresses this person. People without an
+     * employee code use "id-5", so their id can't be mistaken for a code.
+     */
+    public function attendanceRouteKey(): string
+    {
+        return (string) ($this->employee_code ?: 'id-'.$this->id);
+    }
+
     public const SYSTEM_ADMINISTRATOR = 'system-administrator';
 
     public function isSystemAdministrator(): bool

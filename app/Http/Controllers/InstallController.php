@@ -467,7 +467,8 @@ class InstallController extends Controller
 
         $allPermissionIds = Permission::pluck('id')->all();
         $systemAdministrator->permissions()->sync($allPermissionIds);
-        $director->permissions()->sync($allPermissionIds);
+        // Medical documents, sick notes and warnings are for the System Administrator only.
+        $director->permissions()->sync(Permission::where('slug', '!=', 'employee_documents.view_sensitive')->pluck('id')->all());
 
         $managerPermissionIds = Permission::whereIn('slug', [
             'dashboard.view',
@@ -499,6 +500,7 @@ class InstallController extends Controller
             'employee_documents.upload',
             'employee_documents.manage',
             'attendance.view',
+            'attendance.view_all',
             'attendance.import',
             'cron_jobs.view',
             'cron_jobs.run',
@@ -658,7 +660,10 @@ class InstallController extends Controller
             ['name' => 'View Employee Documents', 'slug' => 'employee_documents.view', 'module' => 'Employee Documents', 'description' => 'View employee profile documents and document reminders.'],
             ['name' => 'Upload Employee Documents', 'slug' => 'employee_documents.upload', 'module' => 'Employee Documents', 'description' => 'Upload medicals, sick notes, warnings, certificates and policies.'],
             ['name' => 'Manage Employee Documents', 'slug' => 'employee_documents.manage', 'module' => 'Employee Documents', 'description' => 'Mark employee documents inactive and manage document lifecycle.'],
-            ['name' => 'View Attendance', 'slug' => 'attendance.view', 'module' => 'Attendance', 'description' => 'View employee time attendance.'],
+            ['name' => 'View Attendance', 'slug' => 'attendance.view', 'module' => 'Attendance', 'description' => 'View own time attendance. Seeing everyone needs View All Attendance.'],
+            // v3.6.1 privacy; also in migration 2026_12_29_000000.
+            ['name' => 'View All Attendance', 'slug' => 'attendance.view_all', 'module' => 'Attendance', 'description' => 'View the attendance of every employee and the import history. Without it, people only see their own.'],
+            ['name' => 'Open Sensitive Documents', 'slug' => 'employee_documents.view_sensitive', 'module' => 'Employee Documents', 'description' => 'Open medical documents, sick notes and warnings. System Administrator only by default.'],
             ['name' => 'Import Attendance', 'slug' => 'attendance.import', 'module' => 'Attendance', 'description' => 'Upload CSV files and import attendance from email.'],
             ['name' => 'Director Manual Attendance Upload', 'slug' => 'attendance.manual_upload', 'module' => 'Attendance', 'description' => 'Allows directors to manually upload attendance CSV exports.'],
             ['name' => 'Manage Attendance Settings', 'slug' => 'attendance.manage', 'module' => 'Attendance', 'description' => 'Manage attendance import and future attendance settings.'],

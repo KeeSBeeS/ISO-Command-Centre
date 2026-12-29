@@ -1,5 +1,17 @@
 # Changelog
 
+## v3.6.1
+
+Privacy and security. See `README_V3_6_1_PRIVACY_SECURITY.md`.
+
+- People only see their own attendance (pages, dashboard, calendar). Seeing everyone needs the new `attendance.view_all` permission: System Administrator, Directors and Managers.
+- Only the System Administrator can open medical documents, sick notes and warnings (new `employee_documents.view_sensitive` permission).
+- New employee and vehicle document uploads are encrypted on disk. Existing files still open.
+- Attendance emails are only deleted once every row was imported. The others stay in the mailbox and are listed under Import History.
+- Fixed: attendance links from the calendar and the employee page could open another person's records.
+- Fixed: the dashboard linked to pages the person may not open.
+- Library security updates (Laravel 12.78.0). `composer audit` reports no advisories.
+
 ## v3.6.0
 
 Laravel 12 upgrade. See `README_V3_6_0_LARAVEL_12.md`.
